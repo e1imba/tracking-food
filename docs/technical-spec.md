@@ -1,6 +1,6 @@
 # Tracking Food — Tehnička dokumentacija
 
-**Verzija 0.13 · 06.12.2026. (Europe/Belgrade)**
+**Verzija 0.14 · 06.12.2026. (Europe/Belgrade)**
 
 Predlog arhitekture i plan razvoja za MVP. Funkcionalni zahtevi su u dokumentu „Funkcionalna dokumentacija“ (u repozitorijumu `docs/functional-spec.md`).
 
@@ -165,7 +165,7 @@ ručno pregleda i spaja PR; agenti ne merge-uju niti deploy-uju.
 Cloud i lokalni rad koriste isti GitHub repozitorijum; sinhronizovati grane pre
 nastavka rada. Ne pokretati dva agenta nad istom granom bez koordinacije.
 
-### 12.4 MCP integracije — kandidati za pregled
+### 12.4 MCP integracije
 
 **GitHub MCP / GitHub integracija — prioritet 1.** Pristup issues, PR-ovima i kodu. Koristiti najmanji potreban skup dozvola i ograničiti pristup na Tracking Food repozitorijum. GitHub Actions ostaje nezavisan izvor CI rezultata.
 
@@ -175,9 +175,9 @@ nastavka rada. Ne pokretati dva agenta nad istom granom bez koordinacije.
 
 **Figma MCP — kasnije.** Potreban tek kada postoje konkretni Figma dizajni; omogućava čitanje dizajna i precizniju implementaciju komponenti. Ne uvoditi ga pre potrebe.
 
-**PostgreSQL MCP — opciono, sa velikim oprezom.** Ako bude potreban za inspekciju, dozvoliti samo razvojnu bazu, poželjno read-only. Migracije izvoditi kontrolisano kroz Drizzle i CI/deployment postupak. Nikada ne davati agentu produkcione DB kredencijale.
+**Neon MCP — opciona provera baze, samo za čitanje.** Pri razradi tiketa proveriti relevantnu šemu i, ako odluka zavisi od postojećih podataka, koristiti usko ograničen upit uz prednost agregata. Pri implementaciji proveravati samo metapodatke šeme i koristiti sintetičke podatke za testove. Razvojna baza je podrazumevana. Za produkcionu proveru vlasnik izričito odobrava ciljnu bazu i obim za konkretan zadatak. Primeni [pravila pristupa](../mcp/README.md). Migracije izvoditi kroz Drizzle i postojeći postupak deploy-a.
 
-MCP serveri nisu instalirani, povezani niti verifikovani kao kompatibilni sa konkretnim Codex Cloud okruženjem. Pre povezivanja proveriti zvaničnu dokumentaciju, način autentifikacije, podršku u lokalnom/cloud režimu i bezbednosni model.
+Dostupnost MCP alata i dozvola proveriti u aktivnoj sesiji. Ako Neon MCP nije dostupan, koristiti šemu i migracije iz repozitorijuma i navesti koje pretpostavke o bazi nisu proverene.
 
 ### 12.5 Autonomija i odobravanja
 **Bez dodatnog odobrenja u okviru poverenog zadatka:** čitanje specifikacija, planiranje, pisanje koda, lokalni testovi, izmena razvojne grane i priprema PR-a (ako su alati povezani i zadatak to dozvoljava).
@@ -190,7 +190,7 @@ MCP serveri nisu instalirani, povezani niti verifikovani kao kompatibilni sa kon
 3. Povezati Codex Cloud sa konkretnim repozitorijumom i proveriti pristup kodu. Na računaru instalirati i prijaviti Codex u VS Code-u, pa klonirati isti repo i proveriti lokalni rad.
 4. Dogovoriti granice odobravanja iz odeljka 12.5. Za probu otvoriti mali GitHub Issue, npr. inicijalizacija Next.js projekta i healthcheck. Proveriti da Codex Cloud može da izvrši testove i otvori PR, da GitHub Actions prolazi i da korisnik može da pregleda i spoji PR. CI iz starter kita je početni šablon.
 5. Povezivanje GitHub-a sa ChatGPT-om je opciono za pripremu i razradu issues, pregled koda, PR-ova i CI rezultata i pomoć pri prvom cloud zadatku. Mogućnost direktnog pokretanja Codex Cloud zadataka iz razgovora proverava se zasebno. Codex interfejs je dostupan kao planirani put za zadavanje cloud poslova.
-6. Uvoditi GitHub, Context7 i Playwright MCP pojedinačno, nakon provere dozvola. Figma i PostgreSQL MCP dodati po potrebi.
+6. Uvoditi GitHub, Context7 i Playwright MCP pojedinačno, nakon provere dozvola. Figma MCP dodati po potrebi. Neon MCP koristiti prema pravilima iz odeljka 12.4.
 
 Početna faza je završena kada privatan repo ima obe specifikacije i starter kit, Codex radi lokalno i u cloud okruženju, a korisnik pregleda prvi PR sa uspešnim CI proverama. Tajne i tokene čuvati u odgovarajućim podešavanjima okruženja.
 
@@ -225,6 +225,8 @@ Pre svake značajne izmene: (1) definisati korisnički problem i kriterijum uspe
 **Status:** Ovo je smernica za buduće predloge i review; ne znači da su pomenute funkcionalnosti implementirane niti da su otvorene odluke rešene.
 
 ## Istorija izmena
+
+- **0.14 · 06.12.2026.** — Definisan read-only pristup kroz Neon MCP pri razradi i implementaciji.
 
 - **0.13 · 06.12.2026.** — Issue #25 uvodi vlasničke izmene obroka i simptoma, transakcione izmene veza i očuvanje originalnog vremena.
 
