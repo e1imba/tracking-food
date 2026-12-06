@@ -16,6 +16,15 @@ description: Refine an idea through chat into a small agreed GitHub issue before
 4. Compare the request with the current code, tests and configuration on the
    target branch, and with the relevant sections of both specifications. Identify
    what is already decided and which gaps or conflicts affect the ticket.
+   - For database questions that affect the ticket, compare the Drizzle schema and
+     migrations with the deployed schema on the relevant Neon branch. Follow
+     [the MCP policy](../../../mcp/README.md). If a decision also depends on existing
+     data (for example, how many legacy entries lack a meal type), use a scoped
+     read-only SELECT. Prefer counts or aggregates. Use synthetic development data
+     for examples and scope any authorized production query to the approved account
+     and purpose. Record only the non-sensitive finding that affects the ticket.
+     If MCP is unavailable, use the repository schema and migrations and mark any
+     unverified live assumptions.
    - Ask functional questions about user-visible behavior, access, edge cases or
      acceptance criteria when the sources leave a material choice open. For access
      changes, check who can sign in and whose data each account can access.
