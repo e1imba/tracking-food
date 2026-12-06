@@ -1,6 +1,6 @@
 # Tracking Food — Funkcionalna dokumentacija
 
-Funkcionalna dokumentacija · Verzija 0.11 · 22.11.2026.
+Funkcionalna dokumentacija · Verzija 0.12 · 06.12.2026.
 
 Tracking Food je radni naziv ličnog dnevnika ishrane i simptoma. Svaki korisnik pristupa svom privatnom dnevniku preko Google naloga. Služi za brz unos sa telefona, pregled istorije i kasniju pripremu izveštaja za razgovor sa lekarom.
 
@@ -13,9 +13,11 @@ Tracking Food je radni naziv ličnog dnevnika ishrane i simptoma. Svaki korisnik
 
 ## Obroci
 
-- Pregled je početni ekran: na desktopu tabela Datum/vreme | Obrok | Namirnice | Napomena | Ocena, na telefonu kompaktni redovi grupisani po lokalnom datumu. Dugi sadržaj može da se proširi preko „Prikaži više“.
+- Pregled je početni ekran. Na desktopu tabela ima kolone Datum/vreme, Obrok, Namirnice, Napomena, Ocena i Izmena. Na telefonu su kompaktni redovi grupisani po lokalnom datumu. Dugi sadržaj može da se proširi preko „Prikaži više“.
 
-- Zaštićeni ekran `/meals` omogućava unos i privatnu istoriju od najnovijeg ka najstarijem po vremenu obroka. Unosi ostaju posle osvežavanja. Izmena i brisanje slede u narednim tiketima; privatni predlozi naziva uvedeni su u #16.
+- Zaštićeni ekran `/meals` omogućava unos i privatnu istoriju od najnovijeg ka najstarijem po vremenu obroka. Unosi ostaju posle osvežavanja. Privatni predlozi naziva uvedeni su u #16.
+
+- „Izmeni“ na redu obroka otvara isti formular sa sačuvanim nazivom, tipom, vremenom, namirnicama i napomenom. Moguće je dodati novu namirnicu u katalog tokom izmene. Sačuvane namirnice zadržavaju istorijske nazive dok su povezane sa obrokom. Izmena vremena zadržava postojeći tip dok korisnik izričito ne izabere drugi. Stari obrok može ostati bez tipa. Čuvanje zatvara formu i osvežava redosled i ocenu. Na grešci forma zadržava unete vrednosti, a zatvaranje izmenjene forme traži potvrdu. Neizmenjeno polje vremena čuva originalni trenutak, uključujući sekunde i ponovljeni sat pri povratku na zimsko računanje.
 
 - Unos se otvara plutajućim dugmetom sa „+“ i ikonicom pribora za jelo, pristupačnog naziva „Dodaj obrok“. Na telefonu unos obroka ispunjava vidljivi ekran i ima akcije za zatvaranje i čuvanje u zaglavlju. Na desktopu se otvara centrirani modal. Telo formulara skroluje, a fokusirano polje ostaje dostupno kad se otvori tastatura. Namirnice se biraju iz predloga ili dodaju dugmetom + desno u polju. Tačno podudaranje bira se iz predloga, dok se nova namirnica odmah prikazuje kao uklonjiva oznaka, uz fokus za sledeći unos. Ako je namirnica već dodata, prikazuje se poruka i sprečava duplikat. Uspeh zatvara panel, osvežava pregled i prikazuje potvrdu; greška čuva unos. Zatvaranje popunjene forme traži potvrdu odbacivanja.
 
@@ -44,14 +46,15 @@ Tracking Food je radni naziv ličnog dnevnika ishrane i simptoma. Svaki korisnik
 - Jedna namirnica ima najviše jednu grupu. Dodavanje u drugu grupu premešta namirnicu. Članovi preuzimaju osnovnu ocenu i vremenska pravila grupe, a samostalna pravila se uklanjaju kad se dodela sačuva. Ako korisnik pre čuvanja vrati izbor na „Bez grupe“, vraćaju se samostalna pravila iz nacrta. Izvan grupe korisnik može da postavi samostalnu osnovnu ocenu, vremenske ocene ili ostavi namirnicu neocenjenu. Po uklanjanju iz grupe namirnica je neocenjena dok joj korisnik ne dodeli pravila.
 - Posle čuvanja izmene fokus se vraća na dugme za uređivanje ili na „Prikaži“ ako namirnica više ne odgovara filteru.
 - Vremenski intervali koriste lokalne cele sate. Početak je uključen, kraj isključen, a kraj pre početka označava prelaz preko ponoći. Intervali istog pravila imaju različite početak i kraj i ne mogu da se preklapaju. Za nepokriveno vreme koristi se osnovna ocena ako postoji.
-- Izmene ocena, intervala i pripadnosti grupi primenjuju se i na stare obroke. Istorijski naziv, sastojci i trenutak konzumiranja ostaju sačuvani.
+- Izmene ocena, intervala i pripadnosti grupi primenjuju se i na stare obroke. Ove izmene čuvaju istorijski naziv, sastojke i trenutak konzumiranja obroka.
 
 ## Simptomi
 
 - Issue #18 isporučuje zaštićenu stranicu `/symptoms`, dodavanje i privatnu istoriju, najnoviji početak prvi. Prikazuju se naziv, lokalni datum/vreme početka, opciona jačina i napomena, uz prazno stanje.
 - Plutajuće dugme „Dodaj simptom“ sa plusom i ikonicom pulsa otvara formu preko celog vidljivog ekrana na telefonu, sa zatvaranjem i čuvanjem u zaglavlju. Na desktopu se otvara centrirani modal sa čuvanjem u podnožju. Telo forme se skroluje, a fokusirano polje ostaje dostupno uz otvorenu tastaturu. Obavezni su naziv u slobodnom tekstu i datum/vreme početka (podrazumevano sada, ranije vreme dozvoljeno); jačina 1–10 i napomena su opcione. Uspeh zatvara unos i osvežava istoriju; greška čuva polja, a zatvaranje izmenjene forme traži potvrdu.
 - Novi simptomi imaju prazno vreme završetka i ostaju aktivni. Više aktivnih simptoma je dozvoljeno; svaki nalog vidi samo svoje unose, uključujući posle osvežavanja.
-- **Planirano za naredni tiket životnog ciklusa:** završavanje (sada ili ranije, od početka nadalje), izmena, brisanje, odvojeni završeni simptomi i trajanje. Predlozi naziva čekaju konkretan zahtev za ponavljani unos. Ove akcije trenutno nisu prikazane.
+- „Izmeni“ na redu simptoma otvara isti formular sa sačuvanim nazivom, početkom, jačinom i napomenom. Čuvanje zatvara formu i osvežava redosled po početku. Neizmenjeno polje početka čuva originalni trenutak. Greška zadržava vrednosti, a zatvaranje izmenjene forme traži potvrdu.
+- **Planirano za naredni tiket životnog ciklusa:** završavanje (sada ili ranije, od početka nadalje), brisanje, odvojeni završeni simptomi i trajanje. Predlozi naziva čekaju konkretan zahtev za ponavljani unos.
 
 ## Dashboard i navigacija
 
@@ -92,6 +95,8 @@ Vodič za razvoj je knjiga dr Milana Milanovića „Laws of Software Engineering
 - Zahtev za novu funkcionalnost prvo proceniti: potreba sada, odluka kasnije uz konkretan okidač ili funkcionalnost van obima. Prednost imaju brzina unosa, pouzdana istorija, privatnost i jednostavnost.
 
 ## Istorija izmena
+
+0.12 · 06.12.2026. — Issue #25 uvodi izmenu postojećih obroka i simptoma iz privatne istorije.
 
 0.11 · 22.11.2026. — Issue #23: katalog Namirnice, grupe, vremenska pravila i retroaktivna ocena obroka.
 

@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useRef, type ReactNode } from "react";
-import { DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog";
 
 function revealFocusedField(dialog: HTMLDivElement) {
   const scroll = dialog.querySelector<HTMLElement>(".form-scroll");
@@ -24,7 +24,10 @@ function revealFocusedField(dialog: HTMLDivElement) {
   }
 }
 
-export function JournalEntryDialogContent({ children }: { children: ReactNode }) {
+export function JournalEntryDialogContent({ children, onCloseAutoFocus }: {
+  children: ReactNode;
+  onCloseAutoFocus?: (event: Event) => void;
+}) {
   const dialog = useRef<HTMLDivElement>(null);
   const attachDialog = useCallback((element: HTMLDivElement | null) => {
     if (!element) return;
@@ -46,7 +49,7 @@ export function JournalEntryDialogContent({ children }: { children: ReactNode })
     };
   }, []);
 
-  return <DialogContent ref={attachDialog} className="entry-dialog"
+  return <DialogContent ref={attachDialog} className="entry-dialog" onCloseAutoFocus={onCloseAutoFocus}
     onInteractOutside={event => event.preventDefault()}
     onOpenAutoFocus={event => {
       const headerSave = dialog.current?.querySelector(".entry-save-mobile");
@@ -68,6 +71,96 @@ export function JournalEntryDialogContent({ children }: { children: ReactNode })
     }}>
     {children}
   </DialogContent>;
+}
+
+type JournalFormControls = {
+  onClose: () => void;
+  onDirtyChange: (dirty: boolean) => void;
+  onSavingChange: (saving: boolean) => void;
+  onSuccess: (message: string) => void;
+};
+const JournalFormContext = createContext<JournalFormControls | null>(null);
+
+export function useJournalForm() {
+  const controls = useContext(JournalFormContext);
+  if (!controls) throw new Error("Journal form outside editor");
+  return controls;
+}
+
+export function JournalEntryEditor<Entry extends { id: string }>({ addButton, renderHistory, renderForm }: {
+  addButton: ReactElement;
+  renderHistory: (edit: (entry: Entry) => void) => ReactNode;
+  renderForm: (entry: Entry | null) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const [entry, setEntry] = useState<Entry | null>(null);
+  const [message, setMessage] = useState("");
+  const history = useRef<HTMLElement>(null);
+  const restoredEdit = useRef<{ id: string; button: HTMLButtonElement } | null>(null);
+  const dirty = useRef(false);
+  const saving = useRef(false);
+
+  const onDirtyChange = useCallback((value: boolean) => { dirty.current = value; }, []);
+  const onSavingChange = useCallback((value: boolean) => { saving.current = value; }, []);
+
+  const openEntry = useCallback((item: Entry | null) => {
+    setEntry(item);
+    setMessage("");
+    setOpen(true);
+  }, []);
+
+  const close = useCallback(() => {
+    if (saving.current || (dirty.current && !window.confirm("Odbaciti unete izmene?"))) return;
+    dirty.current = false;
+    restoredEdit.current = null;
+    setOpen(false);
+  }, []);
+
+  const onSuccess = useCallback((message: string) => {
+    dirty.current = false;
+    restoredEdit.current = null;
+    setOpen(false);
+    setMessage(message);
+  }, []);
+
+  const findEditButton = useCallback((id: string) => {
+    const buttons = history.current?.querySelectorAll<HTMLButtonElement>(`[data-edit-entry="${CSS.escape(id)}"]`);
+    return buttons && [...buttons].find(button => button.getClientRects().length > 0);
+  }, []);
+
+  useLayoutEffect(() => {
+    const restored = restoredEdit.current;
+    if (open || !restored || restored.button.isConnected) return;
+    // Revalidation may move a mobile row to another day after closing the dialog.
+    if (document.activeElement === document.body) findEditButton(restored.id)?.focus();
+    restoredEdit.current = null;
+  }, [findEditButton, open, renderHistory]);
+
+  return <>
+    <section ref={history} aria-label="Privatna istorija">{renderHistory(openEntry)}</section>
+    <p role="status" className="save-confirmation">{message}</p>
+    <Dialog open={open} onOpenChange={next => next ? openEntry(null) : close()}>
+      <div className="entry-island"><DialogTrigger asChild>{addButton}</DialogTrigger></div>
+      <JournalEntryDialogContent onCloseAutoFocus={event => {
+        if (!entry) return;
+        const button = findEditButton(entry.id);
+        if (button) {
+          event.preventDefault();
+          button.focus();
+          restoredEdit.current = { id: entry.id, button };
+        }
+      }}>
+        {open && <JournalFormContext.Provider value={{ onClose: close, onDirtyChange, onSavingChange, onSuccess }}>
+          {renderForm(entry)}
+        </JournalFormContext.Provider>}
+      </JournalEntryDialogContent>
+    </Dialog>
+  </>;
+}
+
+export function HistoryEditButton({ id, label, onClick }: { id: string; label: string; onClick: () => void }) {
+  return <button type="button" className="history-edit" data-edit-entry={id}
+    aria-haspopup="dialog" aria-label={label} onClick={onClick}>Izmeni</button>;
 }
 
 export function EntryFormHeader({ title, description, saveLabel, isSubmitting, onClose }: {
