@@ -15,6 +15,13 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+export const dietPlans = pgTable("diet_plans", {
+  id: uuid().defaultRandom().primaryKey(),
+  userId: uuid("user_id").notNull().unique().references(() => users.id),
+  description: text().notNull(),
+  ...timestamps,
+});
+
 export const foodGroups = pgTable("food_groups", {
   id: uuid().defaultRandom().primaryKey(),
   userId: uuid("user_id").notNull().references(() => users.id),

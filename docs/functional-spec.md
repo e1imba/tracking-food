@@ -1,6 +1,6 @@
 # Tracking Food — Funkcionalna dokumentacija
 
-Funkcionalna dokumentacija · Verzija 0.12 · 06.12.2026.
+Funkcionalna dokumentacija · Verzija 0.13 · 06.12.2026.
 
 Tracking Food je radni naziv ličnog dnevnika ishrane i simptoma. Svaki korisnik pristupa svom privatnom dnevniku preko Google naloga. Služi za brz unos sa telefona, pregled istorije i kasniju pripremu izveštaja za razgovor sa lekarom.
 
@@ -60,7 +60,7 @@ Tracking Food je radni naziv ličnog dnevnika ishrane i simptoma. Svaki korisnik
 
 - Dashboard prikazuje aktivne simptome i zajedničku hronologiju obroka, početaka i završetaka simptoma za izabrani dan ili period.
 
-- Trenutni okvir ima bočni meni od 1024 px i kompaktno zaglavlje sa levim drawer menijem na manjim ekranima. Meni prikazuje Obroke, Simptome, Namirnice, nalog i odjavu; aktivna stranica je označena. Na telefonu postoji donji centrirani island sa jednom akcijom za unos obroka; na desktopu dugme je dole desno. Simptomi imaju odgovarajuću plutajuću akciju za unos; Dashboard dobija navigaciju tek u svom tiketu.
+- Trenutni okvir ima bočni meni od 1024 px i kompaktno zaglavlje sa levim drawer menijem na manjim ekranima. Meni prikazuje Obroke, Simptome, Namirnice, Dijetu, nalog i odjavu. Aktivna stranica je označena. Na telefonu postoji donji centrirani island sa jednom akcijom za unos obroka; na desktopu dugme je dole desno. Simptomi imaju odgovarajuću plutajuću akciju za unos; Dashboard dobija navigaciju tek u svom tiketu.
 
 - Podaci se čuvaju na serveru. Pristup je privatan, uz prijavu i kontrolu pristupa. Osnovna rezervna kopija je deo prve verzije.
 
@@ -68,7 +68,9 @@ Tracking Food je radni naziv ličnog dnevnika ishrane i simptoma. Svaki korisnik
 
 - Izveštaji za poslednjih 1, 2 ili 3 meseca prikazuju unose, učestalost namirnica i simptoma, trendove i vremenska poklapanja. PDF izvoz za lekara je deo ove faze. Poklapanja služe za pregled evidencije i razgovor sa lekarom.
 
-- Lična pravila na stranici Namirnice i ocena usklađenosti na listi Obroci uvedeni su u #23. Ocena služi za povratnu informaciju prema pravilima korisnika. Planiranje ishrane, pregled učestalosti odstupanja i PDF izveštaji čekaju naredne faze.
+- Na zaštićenoj stranici „Dijeta“ (`/diet`) svaki nalog ima jedan privatan plan u polju „Smernice ishrane“. Mogu se slobodno opisati izbor i ograničenja namirnica, način pripreme i vreme obroka. Polje je prazno dok korisnik nema opis.
+- „Sačuvaj izmene“ čuva do 5000 znakova običnog teksta. Spoljašnje beline se uklanjaju, unutrašnji prelomi redova se čuvaju, a prazan unos uklanja opis. Sačuvani tekst ostaje nakon osvežavanja i ponovne prijave. Forma potvrđuje čuvanje, a pri grešci zadržava nacrt.
+- Ocena usklađenosti na listi Obroci i dalje se računa iz pravila sa stranice Namirnice (#23). Tekst dijete čuva se odvojeno od kataloga, grupa, ocena, obroka i simptoma. AI predlozi obroka čekaju zaseban tiket, a pregled učestalosti odstupanja i PDF izveštaji naredne faze.
 
 ## Redosled razvoja i otvorene odluke
 
@@ -95,6 +97,8 @@ Vodič za razvoj je knjiga dr Milana Milanovića „Laws of Software Engineering
 - Zahtev za novu funkcionalnost prvo proceniti: potreba sada, odluka kasnije uz konkretan okidač ili funkcionalnost van obima. Prednost imaju brzina unosa, pouzdana istorija, privatnost i jednostavnost.
 
 ## Istorija izmena
+
+0.13 · 06.12.2026. — Issue #28 uvodi privatne tekstualne smernice na stranici Dijeta.
 
 0.12 · 06.12.2026. — Issue #25 uvodi izmenu postojećih obroka i simptoma iz privatne istorije.
 

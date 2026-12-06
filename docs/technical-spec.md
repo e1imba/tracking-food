@@ -1,6 +1,6 @@
 # Tracking Food — Tehnička dokumentacija
 
-**Verzija 0.14 · 06.12.2026. (Europe/Belgrade)**
+**Verzija 0.15 · 06.12.2026. (Europe/Belgrade)**
 
 Predlog arhitekture i plan razvoja za MVP. Funkcionalni zahtevi su u dokumentu „Funkcionalna dokumentacija“ (u repozitorijumu `docs/functional-spec.md`).
 
@@ -37,7 +37,8 @@ src/
   app/(protected)/meals/page.tsx
   app/(protected)/symptoms/page.tsx
   app/(protected)/foods/page.tsx
-  app/actions/{meals,symptoms,foods}.ts
+  app/(protected)/diet/page.tsx
+  app/actions/{meals,symptoms,foods,diet}.ts
   features/meals/{components,schemas,services,repositories}/
   features/symptoms/{components,schemas,services,repositories}/
   features/foods/{components,schemas,services,repositories}/
@@ -64,6 +65,8 @@ Migracija `0003_food_catalog.sql` aditivno uvodi grupu, nullable kolone, podrazu
 
 **symptoms** (implementirano u #18): `id`, `user_id` (FK), `name`, `started_at` (timestamptz), `ended_at` (nullable timestamptz), `severity` (nullable integer 1–10), `note` (nullable text), `created_at`, `updated_at`. CHECK `severity BETWEEN 1 AND 10` i `ended_at IS NULL OR ended_at >= started_at`. Aditivna migracija `0002_tidy_lester.sql` dodaje tabelu i indeks bez menjanja postojećih obroka.
 
+**diet_plans** (#28) ima UUID `id` sa podrazumevanom vrednošću, obavezan i jedinstven `user_id` (FK na `users.id`), obavezan `description` (`text`) i `created_at` i `updated_at` (`timestamptz`, podrazumevano `now()`). Migracija `0004_diet_plans.sql` dodaje samo novu tabelu i njena ograničenja. [ADR-004](decisions/004-diet-plan.md)
+
 Indeksi: `meals(user_id, occurred_at DESC)`, `symptoms(user_id, started_at DESC)`, `foods(user_id, normalized_name)`. Vlasništvo se proverava i za povezane namirnice. Brisanje obroka briše samo njegove veze, ne katalog namirnica. Brisanje namirnica iz kataloga mora čuvati integritet istorije; za MVP ne nuditi globalno brisanje korišćene namirnice.
 
 ## 5. Funkcionalni tokovi
@@ -83,10 +86,12 @@ Izmenjena polja upisuju se direktno po ID-ju i vlasniku. Ako se menjaju namirnic
 
 **Dashboard**: agregirana hronološka lista obroka i početaka/završetaka simptoma za izabrani period; bez zaključivanja da je obrok izazvao simptom.
 
+**Dijeta (#28)**. Stranica `/diet` i Server Action proveravaju sesiju preko `requireUser()`. Server-only servis dobija vlasnika iz `requireOwner()` i čita samo opis po jedinstvenom `user_id`, bez upita za katalog ili istoriju i bez deljenog keša. Zod ograničava tekst na 5000 znakova pre uklanjanja spoljašnjih belina. Unutrašnji prelomi se čuvaju kao LF. Neprazan opis se čuva atomskim upsertom po vlasniku. Pri izmeni se čuvaju ID i `created_at`, a `updated_at` se menja samo ako se opis razlikuje. Prazan opis briše red vlasnika ako postoji. Posle promene akcija poziva `revalidatePath("/diet")`. Greška ostavlja nacrt u formi i ne izlaže sadržaj ili podatke o bazi. Plan je odvojen od podataka dnevnika i obračuna ocene. AI predlozi pripadaju zasebnom tiketu.
+
 ## 6. Autentifikacija, privatnost i bezbednost
 - Google OIDC preko Auth.js v5 (`next-auth@5.0.0-beta.32`), kompatibilan sa Next.js 16 i React 19, uz asinhrone `headers()`/`cookies()` API-je. Svaki uspešno autentifikovan Google nalog je prihvaćen; prvi i ponovljeni pristup koriste isti tok bez registracionog formulara ili lozinke. Google traži samo `openid email profile`, uz `prompt=select_account`.
 - Šifrovana JWT sesija u HttpOnly, SameSite=Lax kolačiću (Secure na HTTPS). Podrazumevano trajanje određuje jedino `SESSION_MAX_AGE_SECONDS` u `src/lib/auth/config.ts` (7 dana); Auth.js primenjuje istu vrednost na JWT i kolačić. Auth.js session endpoint obnavlja rok važeće sesije. Nevažeći ili istekao token se odbija. Odjava briše sesiju iz tog pregledača, bez odjave Google naloga. Nema auth DB adaptera; trajni korisnici dnevnika uvedeni su zasebno kroz issue #11.
-- `/`, `/meals`, `/symptoms` i `/foods` pozivaju serverski `requireUser()` i bez verifikovanog identiteta preusmeravaju na `/login`. Auth.js GET/POST handler je na `/api/auth/[...nextauth]`; prijava i odjava koriste Server Actions. `/login` i `/api/health` su javni. Provera u layout-u ili prisustvo kolačića nisu dovoljni za zaštitu.
+- `/`, `/meals`, `/symptoms`, `/foods` i `/diet` pozivaju serverski `requireUser()` i bez verifikovanog identiteta preusmeravaju na `/login`. Auth.js GET/POST handler je na `/api/auth/[...nextauth]`; prijava i odjava koriste Server Actions. `/login` i `/api/health` su javni. Provera u layout-u ili prisustvo kolačića nisu dovoljni za zaštitu.
 - Lokalni OAuth callback: `http://localhost:3000/api/auth/callback/google`. `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` i `AUTH_URL` idu u `.env.local`; samo placeholderi u `.env.example`. Google tokeni se ne izlažu u sesiji klijenta. JWT callback čuva verifikovani Google `providerAccountId` (`sub`) kao stabilan identitet; Auth.js generisani korisnički UUID bez adaptera nije stabilan između prijava. Auth logger beleži samo kategoriju greške, bez uzroka, tokena ili profila. Lokalno podešavanje i ručna provera su u [README](../README.md#google-oauth-on-localhost). Apple i hosting su van issue #7.
 - Autorizacija na svakoj serverskoj operaciji, uključujući čitanje; nikad ne verovati `user_id` sa klijenta. Unose dnevnika, povezane namirnice i buduće izveštaje ograničiti na vlasnika na serveru, prema verifikovanom identitetu sesije.
 - Validacija svih Server Actions ulaza preko Zod; zaštita od prevelikih payload-a i ograničavanje zahteva prema potrebi.
@@ -96,7 +101,7 @@ Izmenjena polja upisuju se direktno po ID-ju i vlasniku. Ako se menjaju namirnic
 - Pre hostinga i čuvanja stvarnih podataka proceniti obaveze privatnosti i regulatorni okvir; izolacija podataka po korisniku je obavezna od prvog trajnog unosa i testira se između dva naloga.
 
 ## 7. Datum, vreme i korisnički interfejs
-Trenutke čuvati kao `timestamptz`. Na unosu browser pretvara lokalno vreme uređaja u UTC ISO trenutak, a prikaz koristi trenutnu zonu uređaja. Nepostojeća vremena tokom DST prelaza se odbijaju; ponovljeni sat koristi prvi trenutak. Istorija je silazna po `occurred_at`, zatim `created_at` i ID-ju za stabilan redosled. Issue #13: `/` proverava sesiju i preusmerava na `/meals`. Zajednički `(protected)` layout sadrži okvir; stranice i operacije i dalje zasebno proveravaju identitet. Server čita istoriju i katalog postojećim servisom; klijent formatira/grupiše po lokalnom datumu. Desktop >=1024 px koristi sidebar od 240 px i tabelu; manji ekrani header i levi drawer. Telefon ima centrirani island sa jednom akcijom za obrok (plus i fork/knife SVG), desktop floating dugme dole desno. Meni sadrži Obroke, Simptome i Namirnice i označava aktivnu rutu u sidebar-u i drawer-u. Obroci i simptomi koriste isti responzivni dijalog, stanje greške, potvrdu odbacivanja i lokalni prikaz vremena; plutajuća kontrola za simptome ima plus, puls i pristupačan naziv „Dodaj simptom“. Unutar Namirnica postoje tabovi „Sve namirnice“ i „Grupe“. Pretraga i filter kataloga rade nad vlasnikovim podacima, a editori koriste zajednički responzivni dijalog i mobilno zaglavlje za čuvanje.
+Trenutke čuvati kao `timestamptz`. Na unosu browser pretvara lokalno vreme uređaja u UTC ISO trenutak, a prikaz koristi trenutnu zonu uređaja. Nepostojeća vremena tokom DST prelaza se odbijaju; ponovljeni sat koristi prvi trenutak. Istorija je silazna po `occurred_at`, zatim `created_at` i ID-ju za stabilan redosled. Issue #13: `/` proverava sesiju i preusmerava na `/meals`. Zajednički `(protected)` layout sadrži okvir; stranice i operacije i dalje zasebno proveravaju identitet. Server čita istoriju i katalog postojećim servisom; klijent formatira/grupiše po lokalnom datumu. Desktop >=1024 px koristi sidebar od 240 px i tabelu; manji ekrani header i levi drawer. Telefon ima centrirani island sa jednom akcijom za obrok (plus i fork/knife SVG), desktop floating dugme dole desno. Meni sadrži Obroke, Simptome, Namirnice i Dijetu i označava aktivnu rutu u sidebar-u i drawer-u. Obroci i simptomi koriste isti responzivni dijalog, stanje greške, potvrdu odbacivanja i lokalni prikaz vremena; plutajuća kontrola za simptome ima plus, puls i pristupačan naziv „Dodaj simptom“. Unutar Namirnica postoje tabovi „Sve namirnice“ i „Grupe“. Pretraga i filter kataloga rade nad vlasnikovim podacima, a editori koriste zajednički responzivni dijalog i mobilno zaglavlje za čuvanje.
 
 Unos koristi minimalni shadcn-style Dialog zasnovan na Radix UI (`@radix-ui/react-dialog`) za focus trap/restore, Escape i modalnu izolaciju. Unos obroka i simptoma na telefonu popunjava vidljivi ekran, sa zatvaranjem i čuvanjem u zaglavlju i početnim fokusom na naslovu. Kompaktni raspored važi ispod 640 px širine i na uređajima sa dodirnim primarnim pokazivačem kada je visina prozora do 500 px, što pokriva telefone u horizontalnom položaju. U ostalim slučajevima se koristi modal do 560 px, sa čuvanjem u podnožju i početnim fokusom na polju za naziv. Skroluje se telo formulara. `interactive-widget=resizes-content`, visualViewport resize/scroll i safe-area insets prilagođavaju panel tastaturi. Zajednički dijalog pri fokusiranju i promeni vidljivog ekrana po potrebi skroluje fokusirano polje u vidljivi deo forme. Oba autocomplete-a imaju combobox/listbox semantiku unutar focus trap-a, strelice/Enter/Escape i ograničen skrolujući dropdown. Enter ne šalje formu, Escape prvo zatvara otvoreni dropdown. Namirnice koriste normalizovanu contains pretragu. Na telefonu predlozi zauzimaju prostor ispod polja u formi. Dugme + je van liste predloga i dostupno za novi naziv čak i kad postoje slični rezultati. Tačna podudaranja se biraju iz liste, a već izabrane opcije se uklanjaju iz rezultata i prikazuju kao uklonjive oznake bez duplikata. Uspeh zatvara panel uz refresh i status, greška čuva unos. Tip se predlaže iz lokalnog datetime-local polja, bez UTC/server sata: [04:00,12:00) breakfast, [12:00,17:00) lunch, [17:00,24:00) dinner, [00:00,04:00) other. snack je ručni izbor. Promena vremena ažurira predlog samo do prvog ručnog izbora tipa; nova forma resetuje režim. Server validira poslatu vrednost i ne izvodi novi tip iz trenutka. Dirty stanje uključuje polja, ručni izbor tipa (i iste vrednosti), tagove i tekst pretrage; inicijalno vreme i automatski tip nisu izmena. Zatvaranje traži potvrdu za izmenjen unos, a tokom čuvanja je blokirano. Pregled rezerviše prostor za floating kontrolu. Stil i kontrolna lista: `.agents/skills/styling/SKILL.md`.
 
@@ -107,6 +112,7 @@ Unos koristi minimalni shadcn-style Dialog zasnovan na Radix UI (`@radix-ui/reac
 - Integration (test DB): transakcije, FK, izolacija po korisniku, očuvanje istorije, retroaktivne izmene.
 - Trenutni testovi za #18: Zod/action, aditivna migracija, dva sintetička vlasnika, više aktivnih unosa, retroaktivno vreme, desktop/mobile unos i refresh, navigacija, greška i potvrda odbacivanja. Završavanje, izmene/brisanje i hronologija testiraju se kada budu implementirani.
 - Za #23 unit testovi pokrivaju granice, prelaz preko ponoći, DST, neocenjene namirnice i preklapanje intervala. Integracioni testovi pokrivaju migraciju postojećih podataka, jedinstveni katalog, retroaktivni obračun i izolaciju dva naloga. Playwright proverava mobilni i desktop unos, uređivanje pravila i ocenu u istoj istoriji.
+- Za #28 unit testovi pokrivaju validaciju teksta i Server Action. PostgreSQL testovi pokrivaju aditivnu migraciju, konkurentno čuvanje, izolaciju, brisanje, izmenu i ponovljeni upis istog opisa. Playwright pokriva navigaciju, zaštitu rute, čuvanje, osvežavanje, ponovnu sintetičku prijavu i oporavak nakon neuspelog zahteva na desktopu i telefonu.
 - Za issue #7 CI koristi sintetičke Auth.js JWT sesije i proverava zaštitu rute, dva nezavisna identiteta, osvežavanje, istek, neispravan token i odjavu, bez pravih Google kredencijala. Stvarni izbor naloga, prvi i ponovljeni Google pristup proveravaju se ručno na localhost-u.
 - CI: lint, typecheck, test, build; migracije se primenjuju kontrolisano i odvojeno od build-a.
 
@@ -225,6 +231,8 @@ Pre svake značajne izmene: (1) definisati korisnički problem i kriterijum uspe
 **Status:** Ovo je smernica za buduće predloge i review; ne znači da su pomenute funkcionalnosti implementirane niti da su otvorene odluke rešene.
 
 ## Istorija izmena
+
+- **0.15 · 06.12.2026.** — Issue #28 dodaje privatne planove ishrane, aditivnu migraciju i zaštićenu stranicu Dijeta.
 
 - **0.14 · 06.12.2026.** — Definisan read-only pristup kroz Neon MCP pri razradi i implementaciji.
 
