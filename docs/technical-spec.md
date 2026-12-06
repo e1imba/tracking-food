@@ -1,6 +1,6 @@
 # Tracking Food — Tehnička dokumentacija
 
-**Verzija 0.12 · 22.11.2026. (Europe/Belgrade)**
+**Verzija 0.13 · 06.12.2026. (Europe/Belgrade)**
 
 Predlog arhitekture i plan razvoja za MVP. Funkcionalni zahtevi su u dokumentu „Funkcionalna dokumentacija“ (u repozitorijumu `docs/functional-spec.md`).
 
@@ -75,9 +75,11 @@ Tok: validacija naziva/vremena i liste namirnica → identifikacija ili kreiranj
 
 Istorija obroka čita `meal_foods.food_id` i `meals.occurred_at` vlasnika i učitava efektivna pravila iz njegovog kataloga. Grupna pravila imaju prioritet nad samostalnim. Klijent koristi trenutnu zonu uređaja, kao i prikaz vremena obroka. Lokalni sat iz UTC trenutka uzima u obzir istorijski pomeraj zone i DST. Oba ponovljena sata pri povratku na zimsko računanje imaju ista pravila, a preskočeni lokalni sat nema odgovarajući trenutak. Interval je poluotvoren `[start, end)`, uz prelaz preko ponoći. Podudaranje koristi vremensku ocenu, inače osnovnu ako postoji. Aritmetički prosek deli zbir samo brojem ocenjenih namirnica. Prikaz daje pokrivenost prema svim vezanim namirnicama, a prosek zaokružuje na najviše jednu decimalu. Obračun se ponavlja iz aktuelnih pravila pri učitavanju, bez kolone za ocenu ili istorijske verzije pravila.
 
-**Izmeni obrok**: proveri vlasništvo → ažuriraj obrok i njegove veze transakciono; drugi obroci ostaju nepromenjeni.
+**Izmeni obrok i simptom (#25)**. Responzivni dijalog se otvara iz privatne istorije sa već učitanim podacima izabranog zapisa. Server Action proverava sesiju, a servis validira ID i izmenjena polja postojećim Zod pravilima i ograničava upis na ID zapisa i verifikovanog vlasnika. Izostavljeno polje ostaje sačuvano. Naročito, neizmenjeno lokalno vreme izostavlja se iz zahteva da bi baza zadržala originalni UTC trenutak sa punom preciznošću, uključujući drugi trenutak ponovljenog sata. Promenjeno vreme prolazi ista lokalna i DST pravila kao novi unos. Dijalog preuzima sačuvani tip obroka i isključuje automatski predlog. Izostavljeni tip čuva i istorijski `NULL`, dok novi obrok i dalje zahteva tip. Izmena simptoma čuva `ended_at` i postojeći DB uslov da završetak ne prethodi početku.
 
-**Simptomi (#18)**: `/symptoms` → `requireUser()` → privatna istorija preko servisa; Server Action proverava sesiju, servis uzima trajnog vlasnika preko zajedničkog `requireOwner()` i validira Zod ulaz pre upisa. Naziv 1–200 znakova posle trim-a, obavezan ISO početak sa zonom, opciona celobrojna jačina 1–10 i napomena do 5000 znakova (trim; prazno → NULL). Klijent pretvara lokalno vreme postojećim DST-proverenim helperom. Vlasnik i završetak se ne prihvataju iz zahteva; svaki novi unos ima `ended_at = NULL`, više aktivnih je dozvoljeno. Čitanje ograničeno na vlasnika, started_at DESC, created_at DESC, id DESC; klijentu samo potrebna polja. Završavanje, izmene, brisanje, trajanje i posebna lista završenih čekaju tiket životnog ciklusa; predlozi naziva čekaju zahtev za ubrzanje unosa.
+Izmenjena polja upisuju se direktno po ID-ju i vlasniku. Ako se menjaju namirnice, transakcija zaključava red vlasnika pa red izabranog obroka, čita samo njegove veze i upisuje razliku. Zadržane veze čuvaju istorijska imena. Upis proverava vlasništvo novih ID-jeva i dodaje nove nazive u isti katalog bez prepisivanja postojećih namirnica. Greška poništava izmene obroka, veza i novih naziva. Promene staju u postojeću šemu i koriste primarne ključeve i postojeće indekse. Akcija osvežava istoriju i izvedenu ocenu kroz `revalidatePath` u odgovoru na čuvanje. Dodatni indeksi i optimizacije čekaju merenje ili uočeno usporenje.
+
+**Simptomi (#18)**. `/symptoms` poziva `requireUser()` i učitava privatnu istoriju preko servisa. Server Action proverava sesiju, a servis uzima trajnog vlasnika preko `requireOwner()` i validira Zod ulaz pre upisa. Naziv ima 1–200 znakova posle trim-a. ISO početak sa zonom je obavezan, a celobrojna jačina 1–10 i napomena do 5000 znakova su opcione. Napomena se trimuje, a prazan tekst postaje `NULL`. Klijent pretvara lokalno vreme postojećim DST-proverenim helperom. Svaki novi unos ima `ended_at = NULL`, a više aktivnih je dozvoljeno. Čitanje je ograničeno na vlasnika i sortira po `started_at DESC, created_at DESC, id DESC`. Klijent dobija potrebna polja. Završavanje, brisanje, trajanje i posebna lista završenih čekaju tiket životnog ciklusa. Predlozi naziva čekaju zahtev za ubrzanje unosa.
 
 **Dashboard**: agregirana hronološka lista obroka i početaka/završetaka simptoma za izabrani period; bez zaključivanja da je obrok izazvao simptom.
 
@@ -223,6 +225,8 @@ Pre svake značajne izmene: (1) definisati korisnički problem i kriterijum uspe
 **Status:** Ovo je smernica za buduće predloge i review; ne znači da su pomenute funkcionalnosti implementirane niti da su otvorene odluke rešene.
 
 ## Istorija izmena
+
+- **0.13 · 06.12.2026.** — Issue #25 uvodi vlasničke izmene obroka i simptoma, transakcione izmene veza i očuvanje originalnog vremena.
 
 - **0.12 · 22.11.2026.** — Issue #23: grupa namirnica, aditivna migracija, vlasnički servisi i izvedeni obračun po lokalnom satu.
 

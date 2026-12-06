@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { memo, useState, useSyncExternalStore } from "react";
+import { HistoryEditButton } from "../../components/journal-entry-dialog";
 import { localHourClock, mealScore, type ScoringRules } from "../foods/scoring";
-import { MEAL_TYPES, type MealType } from "./meal-types";
+import { MEAL_TYPES, type MealRecord } from "./meal-types";
 import { LocalTime } from "./local-time";
 
 const subscribe = () => () => {};
 const scoreNumber = new Intl.NumberFormat("sr-Latn", { maximumFractionDigits: 1 });
-type Meal = { id: string; name: string; mealType: MealType | null; note: string | null; occurredAt: string; foods: string[]; foodIds: string[] };
 type Rating = ReturnType<typeof mealScore> | null;
 
 function Expandable({ text }: { text: string }) {
@@ -24,14 +24,18 @@ function MealRating({ rating, mobile = false }: { rating: Rating; mobile?: boole
   </p>;
 }
 
-export function MealHistory({ history, rulesByFood }: { history: Meal[]; rulesByFood: Record<string, ScoringRules> }) {
+export const MealHistory = memo(function MealHistory({ history, rulesByFood, onEdit }: {
+  history: MealRecord[];
+  rulesByFood: Record<string, ScoringRules>;
+  onEdit: (meal: MealRecord) => void;
+}) {
   const local = useSyncExternalStore(subscribe, () => true, () => false);
   if (!history.length) return <div className="empty-history"><span aria-hidden="true" className="empty-mark">＋</span><h2>Vaš dnevnik počinje prvim obrokom</h2><p>Još nema sačuvanih obroka.</p><p>Dodirnite dugme za dodavanje obroka.</p></div>;
   const clock = local ? localHourClock() : null;
   const dateFormat = local ? new Intl.DateTimeFormat("sr-Latn", { dateStyle: "full" }) : null;
   const timeFormat = local ? new Intl.DateTimeFormat("sr-Latn", { timeStyle: "short" }) : null;
   const ratings = new Map<string, Rating>();
-  const groups = new Map<string, Meal[]>();
+  const groups = new Map<string, MealRecord[]>();
   for (const meal of history) {
     const date = dateFormat?.format(new Date(meal.occurredAt)) ?? meal.occurredAt.slice(0, 10);
     const group = groups.get(date);
@@ -45,13 +49,14 @@ export function MealHistory({ history, rulesByFood }: { history: Meal[]; rulesBy
     <div className="desktop-history">
       <table>
         <caption className="sr-only">Privatna istorija obroka</caption>
-        <thead><tr><th>Datum/vreme</th><th>Obrok</th><th>Namirnice</th><th>Napomena</th><th>Ocena</th></tr></thead>
+        <thead><tr><th>Datum/vreme</th><th>Obrok</th><th>Namirnice</th><th>Napomena</th><th>Ocena</th><th className="history-actions">Izmena</th></tr></thead>
         <tbody>{history.map(meal => <tr key={meal.id}>
           <td><LocalTime instant={meal.occurredAt} /></td>
           <td className="meal-name">{meal.name}<span className="meal-type">{meal.mealType ? MEAL_TYPES[meal.mealType] : "—"}</span></td>
           <td><Expandable text={meal.foods.join(", ") || "—"} /></td>
           <td><Expandable text={meal.note || "—"} /></td>
           <td><MealRating rating={ratings.get(meal.id) ?? null} /></td>
+          <td className="history-actions"><HistoryEditButton id={meal.id} label={`Izmeni obrok „${meal.name}“`} onClick={() => onEdit(meal)} /></td>
         </tr>)}</tbody>
       </table>
     </div>
@@ -68,9 +73,10 @@ export function MealHistory({ history, rulesByFood }: { history: Meal[]; rulesBy
               {meal.foods.length > 0 && <Expandable text={meal.foods.join(", ")} />}
               {meal.note && <div className="meal-note"><Expandable text={meal.note} /></div>}
             </div>
+            <HistoryEditButton id={meal.id} label={`Izmeni obrok „${meal.name}“`} onClick={() => onEdit(meal)} />
           </article>
         </li>)}</ol>
       </section>)}
     </div>
   </>;
-}
+});

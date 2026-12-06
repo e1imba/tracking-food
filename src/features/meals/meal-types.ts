@@ -6,6 +6,15 @@ export const MEAL_TYPES = {
   other: "Ostalo",
 } as const;
 export type MealType = keyof typeof MEAL_TYPES;
+export type MealRecord = {
+  id: string;
+  name: string;
+  mealType: MealType | null;
+  note: string | null;
+  occurredAt: string;
+  foods: string[];
+  foodIds: string[];
+};
 
 // Read the wall-clock hour from datetime-local, never a UTC/server hour.
 export function suggestedMealType(localTime: string): MealType {

@@ -1,9 +1,9 @@
 import "server-only";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { requireOwner } from "../../lib/auth/require-owner";
 import { getDb } from "../../lib/db";
 import { symptoms } from "../../lib/db/schema";
-import { symptomInputSchema } from "./schema";
+import { symptomInputSchema, symptomUpdateSchema } from "./schema";
 
 export async function readSymptoms() {
   const userId = await requireOwner();
@@ -22,4 +22,16 @@ export async function saveSymptom(input: unknown) {
     severity: data.severity, note: data.note,
   }).returning({ id: symptoms.id });
   return symptom.id;
+}
+
+export async function updateSymptom(input: unknown) {
+  const userId = await requireOwner();
+  const { id, startedAt, ...details } = symptomUpdateSchema.parse(input);
+  const db = getDb();
+  const match = and(eq(symptoms.id, id), eq(symptoms.userId, userId));
+  const [symptom] = startedAt !== undefined || Object.values(details).some(value => value !== undefined)
+    ? await db.update(symptoms).set({ ...details, startedAt: startedAt === undefined ? undefined : new Date(startedAt), updatedAt: new Date() })
+      .where(match).returning({ id: symptoms.id })
+    : await db.select({ id: symptoms.id }).from(symptoms).where(match);
+  if (!symptom) throw new Error("Invalid symptom selection");
 }

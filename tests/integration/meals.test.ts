@@ -7,7 +7,7 @@ vi.mock("../../src/lib/auth/require-user", () => ({ requireUser: vi.fn() }));
 import { requireUser } from "../../src/lib/auth/require-user";
 import { getDb } from "../../src/lib/db";
 import { foods, mealFoods, meals, users } from "../../src/lib/db/schema";
-import { readJournal, saveMeal } from "../../src/features/meals/service";
+import { readJournal, saveMeal, updateMeal } from "../../src/features/meals/service";
 
 // Refuse implicit fallback to any configured application/production database.
 if (!process.env.TEST_DATABASE_URL || !new URL(process.env.TEST_DATABASE_URL).pathname.endsWith("_test")) {
@@ -83,13 +83,16 @@ it("isolates two identities even with the same email and rejects foreign food ID
 
 it("rolls back new foods and the meal when the final link insert fails", async () => {
   as(subjectA);
+  const id = await saveMeal({ ...input, newFoods: ["Zadržana namirnica"] });
   const before = await readJournal();
-  // Deliberately fail AFTER both food and meal inserts, on this synthetic owner only.
+  // Fail after catalog insertion and the meal write, on this synthetic owner only.
   const [user] = await db.select().from(users).where(eq(users.googleSub, subjectA));
   await db.execute(sql.raw(`CREATE FUNCTION test_reject_meal_link() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.user_id = '${user.id}'::uuid THEN RAISE EXCEPTION 'synthetic failure'; END IF; RETURN NEW; END $$`));
   await db.execute(sql`CREATE TRIGGER test_reject_meal_link BEFORE INSERT ON meal_foods FOR EACH ROW EXECUTE FUNCTION test_reject_meal_link()`);
   try {
     await expect(saveMeal({ ...input, newFoods: ["Rollback namirnica"] })).rejects.toThrow();
+    await expect(updateMeal({ id, name: "Rollback naziv",
+      foodSelection: { foodIds: [], newFoods: ["Rollback namirnica"] } })).rejects.toThrow();
     expect(await readJournal()).toEqual(before);
     expect(await db.select().from(foods).where(and(eq(foods.userId, user.id), eq(foods.normalizedName, "rollback namirnica")))).toEqual([]);
   } finally {
@@ -109,6 +112,48 @@ it("fails closed before reading or writing without a session", async () => {
   vi.mocked(requireUser).mockRejectedValue(new Error("redirect login"));
   await expect(readJournal()).rejects.toThrow("redirect login");
   await expect(saveMeal(input)).rejects.toThrow("redirect login");
+  await expect(updateMeal({ id: randomUUID(), name: "Izmena" })).rejects.toThrow("redirect login");
+});
+
+it("edits one owned meal, keeps retained snapshots and avoids rewriting history or the catalog", async () => {
+  as(subjectA);
+  const id = await saveMeal({ ...input, newFoods: ["Stari naziv za izmenu", "Uklonjena namirnica"] });
+  const otherId = await saveMeal({ ...input, newFoods: ["Stari naziv za izmenu"] });
+  const before = await readJournal();
+  const retained = before.catalog.find(food => food.name === "Stari naziv za izmenu")!;
+  await db.update(foods).set({ name: "Novi naziv u katalogu", baseScore: 4 }).where(eq(foods.id, retained.id));
+  const [beforeFood] = await db.select().from(foods).where(eq(foods.id, retained.id));
+  await updateMeal({ id, name: "Izmenjeni obrok", mealType: "snack", note: "  Nova napomena ",
+    occurredAt: "2026-12-02T19:30:00Z", foodSelection: { foodIds: [retained.id], newFoods: ["STARI NAZIV ZA IZMENU", "Nova namirnica"] } });
+  const after = await readJournal();
+  expect(after.history[0]).toMatchObject({ id, name: "Izmenjeni obrok", mealType: "snack", note: "Nova napomena",
+    occurredAt: "2026-12-02T19:30:00.000Z", foods: ["Nova namirnica", retained.name] });
+  expect(after.history.find(meal => meal.id === otherId)).toEqual(before.history.find(meal => meal.id === otherId));
+  expect(after.catalog).toContainEqual(expect.objectContaining({ name: "Uklonjena namirnica" }));
+  expect(await db.select().from(foods).where(eq(foods.id, retained.id))).toEqual([beforeFood]);
+
+  as(subjectB);
+  const foreign = (await readJournal()).catalog[0];
+  const foodSelection = { foodIds: [foreign.id], newFoods: ["Nedozvoljena namirnica"] };
+  await expect(updateMeal({ id, name: "Tuđi obrok", foodSelection })).rejects.toThrow();
+  await expect(updateMeal({ id, name: "Tuđi obrok" })).rejects.toThrow();
+  await expect(updateMeal({ id: randomUUID(), name: "Nedostaje" })).rejects.toThrow();
+  as(subjectA);
+  await expect(updateMeal({ id, foodSelection })).rejects.toThrow();
+  await expect(updateMeal({ id, mealType: null })).rejects.toThrow();
+  expect(await readJournal()).toEqual(after);
+});
+
+it("keeps legacy type and the second repeated-hour instant at PostgreSQL precision", async () => {
+  as(subjectA);
+  const [user] = await db.select().from(users).where(eq(users.googleSub, subjectA));
+  const occurredAt = "2026-10-25T01:30:45.123456Z";
+  const [meal] = await db.insert(meals).values({ userId: user.id, name: "Stari obrok", note: "Zadrži",
+    occurredAt: sql`${occurredAt}::timestamptz` }).returning({ id: meals.id });
+  await updateMeal({ id: meal.id, name: "Ispravljen stari obrok", mealType: undefined, occurredAt: undefined, note: undefined });
+  const [saved] = await db.select({ type: meals.mealType, name: meals.name, note: meals.note,
+    sameInstant: sql<boolean>`${meals.occurredAt} = ${occurredAt}::timestamptz` }).from(meals).where(eq(meals.id, meal.id));
+  expect(saved).toEqual({ type: null, name: "Ispravljen stari obrok", note: "Zadrži", sameInstant: true });
 });
 
 it("rejects invalid or missing new meal types without writes; DB allows legacy null only", async () => {

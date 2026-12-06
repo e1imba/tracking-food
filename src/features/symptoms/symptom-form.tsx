@@ -3,22 +3,18 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
-import { createSymptom } from "../../app/actions/symptoms";
-import { EntryFormHeader } from "../../components/journal-entry-dialog";
+import { createSymptom, editSymptom } from "../../app/actions/symptoms";
+import { EntryFormHeader, useJournalForm } from "../../components/journal-entry-dialog";
 import { localDateTime, localTimeToInstant } from "../meals/schema";
-import { symptomFormSchema, type SymptomFormValues } from "./schema";
+import { symptomFormSchema, type SymptomFormValues, type SymptomRecord } from "./schema";
 
-export function SymptomForm({ onClose, onDirtyChange, onSavingChange, onSuccess }: {
-  onClose: () => void;
-  onDirtyChange: (dirty: boolean) => void;
-  onSavingChange: (saving: boolean) => void;
-  onSuccess: () => void;
-}) {
-  const router = useRouter();
-  const [initialTime] = useState(() => localDateTime(new Date()));
-  const { register, handleSubmit, formState: { errors, isSubmitting, isDirty } } = useForm<SymptomFormValues>({
-    resolver: zodResolver(symptomFormSchema), defaultValues: { name: "", note: "", localTime: initialTime, severity: "" },
+export function SymptomForm({ entry }: { entry: SymptomRecord | null }) {
+  const { onClose, onDirtyChange, onSavingChange, onSuccess } = useJournalForm();
+  const [initialTime] = useState(() => localDateTime(entry ? new Date(entry.startedAt) : new Date()));
+  const { register, handleSubmit, formState: { dirtyFields, errors, isSubmitting, isDirty } } = useForm<SymptomFormValues>({
+    resolver: zodResolver(symptomFormSchema), defaultValues: {
+      name: entry?.name ?? "", note: entry?.note ?? "", localTime: initialTime, severity: entry?.severity?.toString() ?? "",
+    },
   });
   const [message, setMessage] = useState("");
   useEffect(() => { onDirtyChange(isDirty); }, [isDirty, onDirtyChange]);
@@ -34,14 +30,20 @@ export function SymptomForm({ onClose, onDirtyChange, onSavingChange, onSuccess 
     setMessage("");
     onSavingChange(true);
     try {
-      const result = await createSymptom({ name: values.name, note: values.note,
-        startedAt: localTimeToInstant(values.localTime), severity: values.severity === "" ? null : Number(values.severity) });
-      if (result.ok) { router.refresh(); onSuccess(); }
+      const severity = values.severity === "" ? null : Number(values.severity);
+      const result = entry ? await editSymptom({
+        id: entry.id,
+        name: dirtyFields.name && values.name !== entry.name ? values.name : undefined,
+        note: dirtyFields.note && values.note.trim() !== (entry.note ?? "") ? values.note : undefined,
+        severity: severity !== entry.severity ? severity : undefined,
+        startedAt: values.localTime !== initialTime ? localTimeToInstant(values.localTime) : undefined,
+      }) : await createSymptom({ name: values.name, note: values.note, startedAt: localTimeToInstant(values.localTime), severity });
+      if (result.ok) onSuccess(result.message);
       else setMessage(result.message);
     } catch { setMessage("Simptom nije sačuvan. Proverite lokalni datum i vreme i pokušajte ponovo."); }
     finally { onSavingChange(false); }
   })}>
-    <EntryFormHeader title="Novi simptom" description="Sačuvajte simptom u svoj privatni dnevnik."
+    <EntryFormHeader title={entry ? "Izmeni simptom" : "Novi simptom"} description="Sačuvajte simptom u svoj privatni dnevnik."
       saveLabel={saveLabel} isSubmitting={isSubmitting} onClose={onClose} />
     <p className="entry-save-status" role="status">{message}</p>
     <div className="form-scroll"><fieldset disabled={isSubmitting} className="min-w-0">
