@@ -29,6 +29,13 @@
       "when": 1795342206947,
       "tag": "0003_food_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796581773902,
+      "tag": "0004_diet_plans",
+      "breakpoints": true
     }
   ]
 }

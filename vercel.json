@@ -1,0 +1,7 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "feat/28-diet-plan": false
+    }
+  }
+}

@@ -2,18 +2,46 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { logout } from "../app/actions/auth";
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogTrigger, DialogClose } from "./ui/dialog";
+
+const JournalDraftContext = createContext<((dirty: boolean) => void) | null>(null);
+
+export function useJournalDraft(dirty: boolean) {
+  const setDirty = useContext(JournalDraftContext);
+  useEffect(() => {
+    if (!dirty) return;
+    setDirty?.(true);
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      setDirty?.(false);
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, [dirty, setDirty]);
+}
 
 export function JournalShell({ account, children }: { account: string; children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const draft = useRef(false);
+  const setDirty = useCallback((dirty: boolean) => { draft.current = dirty; }, []);
+  const confirmLeave = () => !draft.current || window.confirm("Odbaciti nesnimljene izmene?");
   function navigation() {
     return <>
       <div className="brand">Tracking Food<span>Lični dnevnik</span></div>
-      <nav aria-label="Glavna navigacija">{[["/meals", "Obroci"], ["/symptoms", "Simptomi"], ["/foods", "Namirnice"]].map(([href, label]) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} className={pathname === href ? "nav-link nav-active" : "nav-link"} onClick={() => setOpen(false)}>{label}</Link>)}</nav>
-      <div className="account"><p>{account}</p><form action={logout}><button className="secondary" type="submit">Odjavi se</button></form></div>
+      <nav aria-label="Glavna navigacija">{[["/meals", "Obroci"], ["/symptoms", "Simptomi"], ["/foods", "Namirnice"], ["/diet", "Dijeta"]].map(([href, label]) => (
+        <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}
+          className={pathname === href ? "nav-link nav-active" : "nav-link"}
+          onNavigate={event => {
+            if (href !== pathname && !confirmLeave()) event.preventDefault();
+            else setOpen(false);
+          }}>{label}</Link>
+      ))}</nav>
+      <div className="account"><p>{account}</p><form action={logout} onSubmit={event => {
+        if (!confirmLeave()) event.preventDefault();
+      }}><button className="secondary" type="submit">Odjavi se</button></form></div>
     </>;
   }
   return <div className="journal-shell">
@@ -30,6 +58,6 @@ export function JournalShell({ account, children }: { account: string; children:
       </Dialog>
       <span className="font-semibold">Tracking Food</span>
     </header>
-    <main id="main" className="journal-main">{children}</main>
+    <main id="main" className="journal-main"><JournalDraftContext.Provider value={setDirty}>{children}</JournalDraftContext.Provider></main>
   </div>;
 }
