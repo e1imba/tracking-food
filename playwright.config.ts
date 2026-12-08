@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 import { AUTH_TEST_ORIGIN, AUTH_TEST_SECRET } from "./tests/auth-test-env";
 
@@ -5,6 +6,7 @@ const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 if (!testDatabaseUrl || !new URL(testDatabaseUrl).pathname.endsWith("_test")) {
   throw new Error("Set TEST_DATABASE_URL to a disposable database ending in _test");
 }
+const aiSubject = process.env.TEST_AI_GOOGLE_SUB ??= `synthetic-meal-ai-${randomUUID()}`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -23,7 +25,11 @@ export default defineConfig({
     { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile-chromium", use: { ...devices["Pixel 7"] } },
   ],
-  webServer: {
+  webServer: [{
+    command: "node tests/e2e/fixtures/openai.mjs",
+    url: "http://127.0.0.1:3101/health",
+    reuseExistingServer: false,
+  }, {
     command: "npm run start -- --hostname 127.0.0.1",
     url: AUTH_TEST_ORIGIN,
     // Own the server so tests cannot use real credentials or a different secret.
@@ -35,7 +41,11 @@ export default defineConfig({
       AUTH_TRUST_HOST: "true",
       AUTH_GOOGLE_ID: "synthetic-google-client",
       AUTH_GOOGLE_SECRET: "synthetic-google-secret",
+      AI_MEALS_PILOT_GOOGLE_SUB: aiSubject,
+      OPENAI_API_KEY: "synthetic-openai-key",
+      OPENAI_MODEL: "synthetic-structured-model",
+      OPENAI_BASE_URL: "http://127.0.0.1:3101/v1",
     },
     timeout: 60_000,
-  },
+  }],
 });

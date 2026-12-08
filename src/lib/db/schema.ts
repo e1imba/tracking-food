@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { ScoreRange } from "../../features/foods/scoring";
 import type { MealType } from "../../features/meals/meal-types";
-import { check, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { check, date, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -21,6 +21,12 @@ export const dietPlans = pgTable("diet_plans", {
   description: text().notNull(),
   ...timestamps,
 });
+
+export const mealSuggestionUsage = pgTable("meal_suggestion_usage", {
+  userId: uuid("user_id").primaryKey().references(() => users.id),
+  usageDay: date("usage_day").notNull(),
+  requestCount: integer("request_count").notNull(),
+}, t => [check("meal_suggestion_usage_count_check", sql`${t.requestCount} > 0`)]);
 
 export const foodGroups = pgTable("food_groups", {
   id: uuid().defaultRandom().primaryKey(),

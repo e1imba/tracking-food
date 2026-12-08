@@ -1,6 +1,6 @@
 # Tracking Food — Funkcionalna dokumentacija
 
-Funkcionalna dokumentacija · Verzija 0.13 · 06.12.2026.
+Funkcionalna dokumentacija · Verzija 0.14 · 08.12.2026.
 
 Tracking Food je radni naziv ličnog dnevnika ishrane i simptoma. Svaki korisnik pristupa svom privatnom dnevniku preko Google naloga. Služi za brz unos sa telefona, pregled istorije i kasniju pripremu izveštaja za razgovor sa lekarom.
 
@@ -39,6 +39,14 @@ Tracking Food je radni naziv ličnog dnevnika ishrane i simptoma. Svaki korisnik
 
 - Lista prikazuje ocenu usklađenosti sa ličnim pravilima i pokrivenost, npr. „3,5/5 · 2/5 ocenjenih“. Prosek računa samo ocenjene namirnice, a broj ukupnih uključuje sve povezane namirnice. Ako nijedna nema ocenu za taj termin, piše „Nije ocenjeno“. Ocena koristi lokalno vreme konzumiranja u trenutnoj zoni uređaja. Vreme unosa i tip obroka ne učestvuju u obračunu.
 
+### AI predlog obroka (#31)
+
+- Za nalog sa uključenim pilotom, ikonica „AI predlog obroka“ je uz „Dodaj obrok“ na telefonu i desktopu. Otvara isti modal u AI režimu. Korisnik bira 1–20 polaznih namirnica iz kataloga, tip i lokalno vreme i može da doda smernicu do 300 znakova.
+- Dijeta je početno isključena. Korisnik prvo otvara prikaz celog sačuvanog plana, pa može da potvrdi slanje tog teksta OpenAI-u. Bez sačuvanog plana predlog radi i dalje. Ako se plan u međuvremenu promeni, potrebno je ponovo pogledati tekst pre slanja.
+- Predlog popunjava naziv, konačne namirnice i napomenu sa pripremom u 2–3 rečenice. AI može izostaviti izabrane namirnice i dodati druge iz kataloga. So, mast, ulje, šećer, Vegeta i biber se po potrebi navode u napomeni, uz primenu uključenih smernica ishrane. Korisnik pregleda i menja polja i čuva obrok postojećom akcijom „Sačuvaj“.
+- Uspešan predlog briše prvobitnu AI smernicu. Greška, istek vremena ili odgovor kojim AI traži pojašnjenje ili odbija predlog zadržava unos. Dok zahtev traje nema ponovnog slanja. Ako se unos promeni tokom zahteva, odgovor se odbacuje i korisnik može zatražiti novi predlog.
+- Pilot ima do 10 zahteva po UTC danu. Predlog može pomoći pri sastavljanju obroka, a usklađenost sa dijetom procenjuje korisnik.
+
 ## Namirnice
 
 - Zaštićena stranica `/foods` ima tabove „Sve namirnice“ i „Grupe“. Katalog prikazuje sve namirnice prijavljenog korisnika, uključujući neocenjene, uz pretragu po nazivu i filtere po oceni i grupi. Unos direktno u katalogu, unos obroka i uređivanje grupe koriste isti katalog. Isti naziv posle postojeće normalizacije koristi postojeću namirnicu.
@@ -60,7 +68,7 @@ Tracking Food je radni naziv ličnog dnevnika ishrane i simptoma. Svaki korisnik
 
 - Dashboard prikazuje aktivne simptome i zajedničku hronologiju obroka, početaka i završetaka simptoma za izabrani dan ili period.
 
-- Trenutni okvir ima bočni meni od 1024 px i kompaktno zaglavlje sa levim drawer menijem na manjim ekranima. Meni prikazuje Obroke, Simptome, Namirnice, Dijetu, nalog i odjavu. Aktivna stranica je označena. Na telefonu postoji donji centrirani island sa jednom akcijom za unos obroka; na desktopu dugme je dole desno. Simptomi imaju odgovarajuću plutajuću akciju za unos; Dashboard dobija navigaciju tek u svom tiketu.
+- Trenutni okvir ima bočni meni od 1024 px i kompaktno zaglavlje sa levim drawer menijem na manjim ekranima. Meni prikazuje Obroke, Simptome, Namirnice, Dijetu, nalog i odjavu. Aktivna stranica je označena. Plutajuće akcije za obrok su centrirane pri dnu na telefonu i dole desno na desktopu. Nalog u pilotu ima i AI ikonicu. Simptomi imaju odgovarajuću plutajuću akciju za unos, a Dashboard dobija navigaciju u svom tiketu.
 
 - Podaci se čuvaju na serveru. Pristup je privatan, uz prijavu i kontrolu pristupa. Osnovna rezervna kopija je deo prve verzije.
 
@@ -70,13 +78,13 @@ Tracking Food je radni naziv ličnog dnevnika ishrane i simptoma. Svaki korisnik
 
 - Na zaštićenoj stranici „Dijeta“ (`/diet`) svaki nalog ima jedan privatan plan u polju „Smernice ishrane“. Mogu se slobodno opisati izbor i ograničenja namirnica, način pripreme i vreme obroka. Polje je prazno dok korisnik nema opis.
 - „Sačuvaj izmene“ čuva do 5000 znakova običnog teksta. Spoljašnje beline se uklanjaju, unutrašnji prelomi redova se čuvaju, a prazan unos uklanja opis. Sačuvani tekst ostaje nakon osvežavanja i ponovne prijave. Forma potvrđuje čuvanje, a pri grešci zadržava nacrt.
-- Ocena usklađenosti na listi Obroci i dalje se računa iz pravila sa stranice Namirnice (#23). Tekst dijete čuva se odvojeno od kataloga, grupa, ocena, obroka i simptoma. AI predlozi obroka čekaju zaseban tiket, a pregled učestalosti odstupanja i PDF izveštaji naredne faze.
+- Ocena usklađenosti na listi Obroci i dalje se računa iz pravila sa stranice Namirnice (#23). Tekst dijete čuva se odvojeno od kataloga, grupa, ocena, obroka i simptoma. Služi kao opcioni kontekst za [AI predlog obroka](#ai-predlog-obroka-31). Pregled učestalosti odstupanja i PDF izveštaji pripadaju narednim fazama.
 
 ## Redosled razvoja i otvorene odluke
 
 - Redosled razvoja MVP-a je prijava i odjava, zatim unos i istorija obroka, zatim simptomi i Namirnice sa ocenom obroka. Osnovni Dashboard, izveštaji i analitika slede u narednim fazama.
 
-- Kalorije, makronutrijenti i AI preporuke izostavljeni su iz MVP-a. PWA i zasebna nativna mobilna aplikacija ostaju opcije za kasnije.
+- Kalorije i makronutrijenti izostavljeni su iz MVP-a. AI je ograničen na pilot predloga obroka (#31). PWA i zasebna nativna mobilna aplikacija ostaju opcije za kasnije.
 
 - Otvorena je potvrda brisanja ili vraćanje unosa, detalji PDF izveštaja i konačan naziv proizvoda. Ponderisanje količinama i istorijske verzije pravila odloženi su do konkretne potrebe.
 
@@ -97,6 +105,8 @@ Vodič za razvoj je knjiga dr Milana Milanovića „Laws of Software Engineering
 - Zahtev za novu funkcionalnost prvo proceniti: potreba sada, odluka kasnije uz konkretan okidač ili funkcionalnost van obima. Prednost imaju brzina unosa, pouzdana istorija, privatnost i jednostavnost.
 
 ## Istorija izmena
+
+0.14 · 08.12.2026. — Issue #31 uvodi pilot AI predloga iz privatnog kataloga, opcioni plan ishrane i pregled predloga pre čuvanja.
 
 0.13 · 06.12.2026. — Issue #28 uvodi privatne tekstualne smernice na stranici Dijeta.
 

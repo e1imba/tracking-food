@@ -59,7 +59,11 @@ button:disabled { cursor: wait; opacity: .6; }
 .show-more { display: block; color: var(--accent); font-weight: 600; padding: 8px 0; }
 .expandable[open] .preview { display: none; }
 .entry-island { position: fixed; z-index: 10; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); border: 1px solid #ffffff55; border-radius: 100px; box-shadow: 0 6px 24px #17212b30; }
+.entry-island-pair { display: flex; gap: 4px; padding: 4px; background: white; }
 .add-meal { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; height: 56px; min-width: 104px; border-radius: 100px; background: var(--accent); color: white; }
+.add-alternate { min-width: 56px; background: #e8f5f0; color: #066856; }
+.add-alternate:hover { background: #d8eee6; }
+.add-alternate .add-tooltip { left: auto; right: 0; transform: none; }
 .add-tooltip { position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%); visibility: hidden; white-space: nowrap; font-size: 13px; padding: 6px 10px; border-radius: 8px; background: var(--ink); color: white; }
 .add-meal:hover .add-tooltip, .add-meal:focus .add-tooltip { visibility: visible; }
 .save-confirmation:not(:empty) { background: #e8f5f0; color: #066856; border-radius: 12px; padding: 12px 16px; margin-top: 16px; }
@@ -92,6 +96,12 @@ input[type=datetime-local] { appearance: none; }
 .foods-field legend span { font-weight: 400; color: var(--muted); }
 .foods-field .field { margin-top: 12px; }
 .selected-foods { display: flex; flex-wrap: wrap; gap: 8px; }
+.ai-meal-fields { margin-top: 24px; display: grid; gap: 12px; }
+.ai-meal-fields .field { margin-top: 0; }
+.ai-diet-preview { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--canvas); }
+.ai-diet-choice { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.ai-diet-choice input { width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
+.ai-meal-message:empty { display: none; }
 .food-chip { display: flex; align-items: center; gap: 12px; min-height: 44px; max-width: 100%; overflow-wrap: anywhere; text-align: left; background: #e8f5f0; color: #066856; border-radius: 12px; padding: 8px 12px; font-size: 13px; margin-top: 8px; }
 .food-chip span { font-size: 20px; }
 .autocomplete { position: relative; margin-top: 20px; }

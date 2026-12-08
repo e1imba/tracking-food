@@ -87,14 +87,17 @@ export function useJournalForm() {
   return controls;
 }
 
-export function JournalEntryEditor<Entry extends { id: string }>({ addButton, renderHistory, renderForm }: {
+export function JournalEntryEditor<Entry extends { id: string }>({ addButton, alternateAdd, renderHistory, renderForm }: {
   addButton: ReactElement;
+  alternateAdd?: { label: string; icon: ReactNode; renderForm: () => ReactNode };
   renderHistory: (edit: (entry: Entry) => void) => ReactNode;
   renderForm: (entry: Entry | null) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [entry, setEntry] = useState<Entry | null>(null);
+  const [alternate, setAlternate] = useState(false);
   const [message, setMessage] = useState("");
+  const alternateTrigger = useRef<HTMLButtonElement>(null);
   const history = useRef<HTMLElement>(null);
   const restoredEdit = useRef<{ id: string; button: HTMLButtonElement } | null>(null);
   const dirty = useRef(false);
@@ -104,6 +107,7 @@ export function JournalEntryEditor<Entry extends { id: string }>({ addButton, re
   const onSavingChange = useCallback((value: boolean) => { saving.current = value; }, []);
 
   const openEntry = useCallback((item: Entry | null) => {
+    setAlternate(false);
     setEntry(item);
     setMessage("");
     setOpen(true);
@@ -140,8 +144,24 @@ export function JournalEntryEditor<Entry extends { id: string }>({ addButton, re
     <section ref={history} aria-label="Privatna istorija">{renderHistory(openEntry)}</section>
     <p role="status" className="save-confirmation">{message}</p>
     <Dialog open={open} onOpenChange={next => next ? openEntry(null) : close()}>
-      <div className="entry-island"><DialogTrigger asChild>{addButton}</DialogTrigger></div>
+      <div className={alternateAdd ? "entry-island entry-island-pair" : "entry-island"}>
+        <DialogTrigger asChild>{addButton}</DialogTrigger>
+        {alternateAdd && <button ref={alternateTrigger} type="button" className="add-meal add-alternate"
+          aria-label={alternateAdd.label} aria-haspopup="dialog" aria-expanded={open && alternate} onClick={() => {
+            setEntry(null);
+            setAlternate(true);
+            setMessage("");
+            setOpen(true);
+          }}>
+          {alternateAdd.icon}<span role="tooltip" className="add-tooltip">{alternateAdd.label}</span>
+        </button>}
+      </div>
       <JournalEntryDialogContent onCloseAutoFocus={event => {
+        if (alternate && alternateTrigger.current) {
+          event.preventDefault();
+          alternateTrigger.current.focus();
+          return;
+        }
         if (!entry) return;
         const button = findEditButton(entry.id);
         if (button) {
@@ -151,7 +171,7 @@ export function JournalEntryEditor<Entry extends { id: string }>({ addButton, re
         }
       }}>
         {open && <JournalFormContext.Provider value={{ onClose: close, onDirtyChange, onSavingChange, onSuccess }}>
-          {renderForm(entry)}
+          {alternate && alternateAdd ? alternateAdd.renderForm() : renderForm(entry)}
         </JournalFormContext.Provider>}
       </JournalEntryDialogContent>
     </Dialog>
@@ -163,11 +183,12 @@ export function HistoryEditButton({ id, label, onClick }: { id: string; label: s
     aria-haspopup="dialog" aria-label={label} onClick={onClick}>Izmeni</button>;
 }
 
-export function EntryFormHeader({ title, description, saveLabel, isSubmitting, onClose }: {
+export function EntryFormHeader({ title, description, saveLabel, isSubmitting, saveDisabled, onClose }: {
   title: string;
   description: string;
   saveLabel: string;
   isSubmitting: boolean;
+  saveDisabled?: boolean;
   onClose: () => void;
 }) {
   return <header className="panel-heading">
@@ -176,7 +197,7 @@ export function EntryFormHeader({ title, description, saveLabel, isSubmitting, o
       <DialogDescription>{description}</DialogDescription>
     </div>
     <button className="icon-button" type="button" aria-label="Zatvori unos" onClick={onClose}>×</button>
-    <button className="primary entry-save-mobile" aria-label={saveLabel} disabled={isSubmitting} type="submit">
+    <button className="primary entry-save-mobile" aria-label={saveLabel} disabled={isSubmitting || saveDisabled} type="submit">
       {isSubmitting ? saveLabel : "Sačuvaj"}
     </button>
   </header>;

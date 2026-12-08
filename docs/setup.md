@@ -110,3 +110,39 @@ Playwright pokriva desktop i mobilni Chromium, kao i postojeći pregled na
 [1440 px](screenshots/issue-16-form-1440.png) snimke autocomplete forme.
 Fizički telefon, prava softverska tastatura i safe area u Safari/Chrome ostaju
 ručna provera; browser emulacija nije zamena za njih.
+
+## Pilot AI predloga obroka (issue #31)
+
+Pored postojećih `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`,
+`AUTH_URL` i `DATABASE_URL`, pilot traži sledeće serverske varijable.
+
+| Varijabla | Vrednost |
+|---|---|
+| `AI_MEALS_PILOT_GOOGLE_SUB` | `users.google_sub` vlasnikovog Google naloga. Red se kreira kada se posle prijave otvori privatni dnevnik. |
+| `OPENAI_API_KEY` | API ključ OpenAI projekta za pilot. |
+| `OPENAI_MODEL` | Model dostupan tom projektu koji podržava Responses API i Structured Outputs. Početni kandidat je `gpt-6-luna`. |
+
+**Lokalno.** Na Node.js 24 kopirati `.env.example` u `.env.local` i popuniti
+varijable. `AUTH_URL=http://localhost:3000` i Google callback
+`http://localhost:3000/api/auth/callback/google` odgovaraju lokalnom pokretanju.
+Pokrenuti razvojni PostgreSQL i iz root-a repozitorijuma izvršiti:
+
+```bash
+npm ci
+node --env-file=.env.local ./node_modules/drizzle-kit/bin.cjs migrate
+npm run dev
+```
+
+**Vercel.** U projektu otvoriti **Settings → Environment Variables** i dodati
+tri varijable za pilot u izabrano okruženje. Za odvojeni Preview koristiti
+razvojnu bazu i registrovati OAuth callback na stabilnom hostu aplikacije. `AUTH_URL` je osnovni
+URL te instalacije, a Google OAuth callback je isti URL sa
+`/api/auth/callback/google`. Za serverless runtime koristiti pooled
+`DATABASE_URL`. Pre prvog korišćenja pilota primeniti Drizzle migracije na
+odgovarajuću bazu, preko direktne konekcije iz odobrenog okruženja.
+
+Pre aktivacije podesiti mesečni budžet i upozorenja u OpenAI projektu, potvrditi
+da izabrani ključ ima pristup modelu i proveriti pravila čuvanja podataka za
+projekat pre slanja stvarnog plana ishrane. Aplikacija šalje `store: false`.
+Politika provajdera uređuje odvojeno zadržavanje podataka radi nadzora
+zloupotrebe. [OpenAI Data Controls](https://developers.openai.com/api/docs/guides/your-data)
