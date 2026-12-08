@@ -80,6 +80,19 @@ Tracking Food je radni naziv ličnog dnevnika ishrane i simptoma. Svaki korisnik
 - „Sačuvaj izmene“ čuva do 5000 znakova običnog teksta. Spoljašnje beline se uklanjaju, unutrašnji prelomi redova se čuvaju, a prazan unos uklanja opis. Sačuvani tekst ostaje nakon osvežavanja i ponovne prijave. Forma potvrđuje čuvanje, a pri grešci zadržava nacrt.
 - Ocena usklađenosti na listi Obroci i dalje se računa iz pravila sa stranice Namirnice (#23). Tekst dijete čuva se odvojeno od kataloga, grupa, ocena, obroka i simptoma. Služi kao opcioni kontekst za [AI predlog obroka](#ai-predlog-obroka-31). Pregled učestalosti odstupanja i PDF izveštaji pripadaju narednim fazama.
 
+### AI predlozi obroka — planirano, sledeći zaseban tiket
+
+- Korisnik bira namirnice koje želi da koristi ili trenutno ima na raspolaganju, a aplikacija koristi njegov sačuvani opis dijete kao kontekst. Tip obroka i vreme mogu biti dodatni ulaz; detalje forme dogovoriti pri razradi AI tiketa.
+- Predlog prikazuje naziv, namirnice, predložene količine i način pripreme. Uvažava konkretne smernice korisnika i ne pretpostavlja jedinstvenu dijetu na osnovu dijagnoze. Ako nema dovoljno podataka ili su ograničenja međusobno nespojiva, traži pojašnjenje ili navodi da nema odgovarajućeg predloga, umesto da ih prećutno zaobiđe.
+- Predlog nije evidentiran kao pojeden obrok dok korisnik izričito ne potvrdi unos; korisnik može da pregleda i prilagodi rezultat. AI ne menja dijetu, katalog ni postojeće ocene. Predlog nije medicinski verifikovan niti zamena za preporuke lekara.
+
+### Potencijalna komercijalna evolucija — odloženo
+
+- Više ličnih planova, naziv plana i izbor aktivne dijete kada se pojavi konkretna potreba za prebacivanjem između planova. Istorija i periodi važenja tek kada ih izveštaji zahtevaju.
+- Katalog unapred definisanih dijeta/šablona, izbor i lično prilagođavanje, uz primere obroka ili recepte za svaku dijetu, tek nakon odluke o komercijalnoj upotrebi i provere stvarnih potreba korisnika.
+- Zdravstveni profil (opciona dijagnoza, odvojena od dijete), poreklo smernica i preporuke lekara/nutricioniste tek uz opravdanu potrebu i definisanu privatnost. Za medicinske šablone zahtevati stručnu verifikaciju; izbor dijagnoze sam po sebi ne određuje bezbedan plan.
+- Ovo su mogućnosti, ne obavezan roadmap ni deo trenutne implementacije.
+
 ## Redosled razvoja i otvorene odluke
 
 - Redosled razvoja MVP-a je prijava i odjava, zatim unos i istorija obroka, zatim simptomi i Namirnice sa ocenom obroka. Osnovni Dashboard, izveštaji i analitika slede u narednim fazama.

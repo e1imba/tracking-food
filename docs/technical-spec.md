@@ -130,6 +130,20 @@ Hosting je zamenljiv (Vercel ili drugi Next.js kompatibilan hosting). PostgreSQL
 - Mobilna aplikacija (React Native/Expo) **nije planirana za MVP** i možda nikada neće biti napravljena. Ne uvoditi REST API samo zbog hipotetičkog mobilnog klijenta. Ako se pojavi potreba, postojeće servise izložiti kroz API ili preispitati arhitekturu; prepisivanje je prihvatljivo.
 - Bez CQRS, event bus-a, mikroservisa i zasebnog NestJS/.NET backend-a u prvoj verziji.
 
+### 10.1 AI predlozi obroka — planirana integracija
+
+- **DECIDE NOW (granice):** lični `diet_plans.description` i izabrane namirnice vlasnika su ulaz; opciono tip i vreme obroka. Tekstualni plan ostaje nezavisan od pravila ocenjivanja namirnica i obroka. AI predlozi su zaseban tiket nakon #28.
+- **Predložena arhitektura za refinement:** postojeći Next.js server-only servis učitava minimalni kontekst iz PostgreSQL-a prema verifikovanoj sesiji i poziva eksterni LLM API (OpenAI API je kandidat). Nije potreban sopstveni deploy modela, poseban backend, RAG, vektorska baza ili MCP za ovaj jednostavni kontekst. Model, SDK, izlazna šema, budžet, timeout i ograničenja poziva biraju se u AI tiketu na osnovu konkretnih potreba.
+- Strukturisani odgovor (naziv, namirnice, količine i priprema) validirati na serveru, uključujući proverljive korisničke zahteve poput dozvoljenih izabranih namirnica. Slobodan tekst tretirati kao podatke, ne privilegovane instrukcije; ne tvrditi da tehnička validacija dokazuje medicinsku bezbednost. Kod nejasnih/konfliktnih pravila vratiti upozorenje ili tražiti pojašnjenje. Bez automatskih DB mutacija iz AI odgovora; eventualno evidentiranje obroka ide kroz postojeći tok uz potvrdu korisnika.
+- **Privatnost i operativnost pre AI implementacije:** proveriti uslove obrade i retencije kod AI provajdera, informisati korisnika pre slanja smernica, slati samo potreban kontekst bez identifikatora, dijagnoza i istorije kada nisu potrebni. API ključ ostaje na serveru; bez osetljivih promptova i odgovora u logovima. Predvideti kontrolu troška i greške provajdera, testove sa sintetičkim podacima i provere izolacije vlasnika. Nijedna AI integracija se ovim dokumentom ne implementira.
+
+### 10.2 Odložena evolucija modela ishrane
+
+- **DEFER — više ličnih dijeta:** kada korisnik stvarno treba izbor planova, proširiti `diet_plans` nazivom, ukloniti jedinstvenost `user_id` i uvesti eksplicitni izbor aktivnog plana sa DB ograničenjem najviše jednog aktivnog plana po korisniku; migracijom očuvati postojeći opis kao podrazumevani plan. Ne uvoditi sada ni dodatna polja ni migraciju. Istorijsko verzionisanje tek kada je potrebno radi izveštaja.
+- **DEFER — katalog komercijalnih šablona i recepata:** odvojiti javne/stručno održavane šablone od privatnih planova; model odnosa šablona i recepata, lokalne prilagodbe, verzije i pravila objavljivanja odlučiti tek uz potvrđenu komercijalnu potrebu. Ne vezivati evidentirane obroke za šablone preventivno.
+- **DEFER — zdravstveni profil i poreklo smernica:** posebni opcioni medicinski podaci, kontrola pristupa, minimalizacija, retencija, pravni i stručni pregled pre komercijalne upotrebe. Dijagnoza nije ključ za automatski izbor univerzalne dijete.
+- **NOT NEEDED sada:** nove tabele za dijagnoze, šablone ili recepte, promena ocenjivanja, AI agenti/MCP ili dodatna infrastruktura bez dokazane potrebe. KISS/YAGNI i Gall’s Law; korisničke potrebe i bezbednost imaju prednost.
+
 ## 11. Otvorene odluke pre implementacije
 1. Trajni korisnici i vlasništvo rešeni su u [ADR-002](decisions/002-meal-persistence.md); Google autentifikacija i sesija u [ADR-001](decisions/001-google-auth.md).
 2. Autocomplete razrešen u #16 i ADR-003: poslednji pojeden obrok istog normalizovanog punog naziva; podesivi tipovi samo uz budući eksplicitni zahtev.
