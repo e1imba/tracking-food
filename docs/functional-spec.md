@@ -42,7 +42,7 @@ Tracking Food je radni naziv ličnog dnevnika ishrane i simptoma. Svaki korisnik
 ### AI predlog obroka (#31)
 
 - Za nalog sa uključenim pilotom, ikonica „AI predlog obroka“ je uz „Dodaj obrok“ na telefonu i desktopu. Otvara isti modal u AI režimu. Korisnik bira 1–20 polaznih namirnica iz kataloga, tip i lokalno vreme i može da doda smernicu do 300 znakova.
-- Dijeta je početno isključena. Korisnik prvo otvara prikaz celog sačuvanog plana, pa može da potvrdi slanje tog teksta OpenAI-u. Bez sačuvanog plana predlog radi i dalje. Ako se plan u međuvremenu promeni, potrebno je ponovo pogledati tekst pre slanja.
+- Dijeta je početno isključena. Kada okruženje dozvoljava slanje plana, korisnik prvo vidi ceo tekst i tek tada može da potvrdi slanje Google-u. U sintetičkom okruženju koristi se testni plan. Stvarni plan zahteva konfigurisan Gemini Paid Services režim sa posebno uključenim slanjem plana. Predlog radi i bez sačuvanog plana i kad je slanje plana isključeno. Izmenjen plan zahteva ponovni pregled.
 - Predlog popunjava naziv, konačne namirnice i napomenu sa pripremom u 2–3 rečenice. AI može izostaviti izabrane namirnice i dodati druge iz kataloga. So, mast, ulje, šećer, Vegeta i biber se po potrebi navode u napomeni, uz primenu uključenih smernica ishrane. Korisnik pregleda i menja polja i čuva obrok postojećom akcijom „Sačuvaj“.
 - Uspešan predlog briše prvobitnu AI smernicu. Greška, istek vremena ili odgovor kojim AI traži pojašnjenje ili odbija predlog zadržava unos. Dok zahtev traje nema ponovnog slanja. Ako se unos promeni tokom zahteva, odgovor se odbacuje i korisnik može zatražiti novi predlog.
 - Pilot ima do 10 zahteva po UTC danu. Predlog može pomoći pri sastavljanju obroka, a usklađenost sa dijetom procenjuje korisnik.
@@ -106,7 +106,7 @@ Vodič za razvoj je knjiga dr Milana Milanovića „Laws of Software Engineering
 
 ## Istorija izmena
 
-0.14 · 08.12.2026. — Issue #31 uvodi pilot AI predloga iz privatnog kataloga, opcioni plan ishrane i pregled predloga pre čuvanja.
+0.14 · 08.12.2026. — Issue #31 uvodi pilot Gemini predloga iz privatnog kataloga, opcioni plan ishrane i pregled predloga pre čuvanja.
 
 0.13 · 06.12.2026. — Issue #28 uvodi privatne tekstualne smernice na stranici Dijeta.
 

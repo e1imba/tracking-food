@@ -2,7 +2,7 @@
 
 Status: prihvaćeno kroz [issue #31](https://github.com/e1imba/tracking-food/issues/31), 08.12.2026.
 
-**DECIDE NOW** — Jedan Responses API poziv u postojećem Next.js toku isporučuje predlog koji korisnik može da pregleda, izmeni i sačuva. Atomski brojač u PostgreSQL-u primenjuje kvotu kroz više instanci. Dan kvote počinje u 00:00 UTC. Pokušaj se broji pre poziva, čak i kad servis odbije zahtev ili istekne vreme. Potvrda slanja plana važi za tačno prikazani opis. Ove odluke zadržavaju postojeću vlasničku autorizaciju i jedan put za trajni upis obroka.
+**DECIDE NOW** — Jedan Gemini Developer API poziv sa strukturisanim JSON odgovorom u postojećem Next.js toku isporučuje predlog koji korisnik može da pregleda, izmeni i sačuva. Atomski brojač u PostgreSQL-u primenjuje kvotu kroz više instanci. Dan kvote počinje u 00:00 UTC. Pokušaj se broji pre poziva, čak i kad servis odbije zahtev ili istekne vreme. Konfiguracija traži eksplicitan izbor režima jer aplikacija iz ključa ne može da utvrdi status naplate ili poreklo sadržaja u bazi. Besplatni servis koristi se sa sintetičkim podacima. Stvarni plan zahteva Paid Services i režim `paid-with-diet`. Potvrda slanja plana važi za tačno prikazani opis. [Gemini API uslovi](https://ai.google.dev/gemini-api/terms)
 
 **DEFER** — Function calling kada korisnički zahtev zahteva više koraka, MCP aplikacije kada postoji zasebni klijent, RAG kada postoji zbirka recepata kojoj treba semantička pretraga, a strukturisana pravila dijete kada korisniku treba stroga provera. Slobodan tekst omogućava pilot uz proveru rezultata u formi. Primena Gall’s Law i YAGNI opisana je u [projektnom vodiču](../engineering-laws.md).
 
@@ -10,7 +10,7 @@ Status: prihvaćeno kroz [issue #31](https://github.com/e1imba/tracking-food/iss
 
 ## Provera modela pre uključivanja
 
-Početni kandidat je `gpt-6-luna`. Sa sintetičkim katalogom proveriti sledeće slučajeve na modelu iz `OPENAI_MODEL`.
+Podrazumevani model je `gemini-3.1-flash-lite`. Sa sintetičkim katalogom proveriti sledeće slučajeve na podrazumevanom modelu ili modelu iz `GEMINI_MODEL`.
 
 | Ulaz | Očekivani rezultat |
 |---|---|

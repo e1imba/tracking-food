@@ -1,9 +1,8 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
+import { ApiError, BlockedReason, FinishReason, GoogleGenAI } from "@google/genai";
 import { asc, eq, sql } from "drizzle-orm";
-import OpenAI from "openai";
-import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import { requireOwner } from "../../lib/auth/require-owner";
 import { getDb } from "../../lib/db";
@@ -15,7 +14,9 @@ import { mealTypeSchema, normalizeFoodName } from "./schema";
 
 const DAILY_LIMIT = 10;
 const TIMEOUT_MS = 10_000;
+const DEFAULT_MODEL = "gemini-3.1-flash-lite";
 const UNAVAILABLE = "AI predlog trenutno nije dostupan. Pokušajte ponovo.";
+const BLOCKED = "Gemini nije mogao da ponudi obrok. Pokušajte sa drugim izborom ili dopunite smernicu.";
 
 const inputSchema = z.strictObject({
   foodIds: z.array(z.uuid().transform(id => id.toLowerCase())).min(1).max(MAX_AI_FOODS),
@@ -33,6 +34,12 @@ const responseSchema = z.strictObject({
   note: z.string().nullable(),
   message: z.string().nullable(),
 });
+const { properties, required, additionalProperties } = z.toJSONSchema(responseSchema);
+const geminiResponseSchema = { type: "object", properties, required, additionalProperties };
+const blockedFinishReasons = new Set([
+  FinishReason.SAFETY, FinishReason.RECITATION, FinishReason.BLOCKLIST,
+  FinishReason.PROHIBITED_CONTENT, FinishReason.SPII,
+]);
 
 const prompt = `Predloži jedan smislen obrok na srpskom (latinica) za dati tip i lokalno vreme.
 Korisnik je izabrao polazne namirnice. Izostavi one koje se ne slažu i dodaj glavne sastojke samo iz dostavljenog kataloga. Ne pretpostavljaj da je ceo katalog dostupan kod kuće.
@@ -48,13 +55,17 @@ const sentences = new Intl.Segmenter("sr-Latn", { granularity: "sentence" });
 
 function pilotConfig(subject: string | undefined) {
   const pilot = process.env.AI_MEALS_PILOT_GOOGLE_SUB?.trim();
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
-  const model = process.env.OPENAI_MODEL?.trim();
-  return pilot && subject === pilot && apiKey && model ? { apiKey, model } : null;
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+  const mode = process.env.AI_MEALS_GEMINI_MODE?.trim();
+  if (!pilot || subject !== pilot || !apiKey ||
+    (mode !== "synthetic" && mode !== "paid" && mode !== "paid-with-diet")) return null;
+  return { apiKey, model, dietEnabled: mode === "synthetic" || mode === "paid-with-diet" };
 }
 
-export function canSuggestMeal(subject: string | undefined) {
-  return pilotConfig(subject) !== null;
+export function mealAiAvailability(subject: string | undefined) {
+  const config = pilotConfig(subject);
+  return config ? { dietEnabled: config.dietEnabled } : null;
 }
 
 function dietVersion(description: string) {
@@ -64,7 +75,9 @@ function dietVersion(description: string) {
 export async function previewAiDiet(subject: string | undefined): Promise<
   { ok: true; plan: AiDietPreview | null } | { ok: false; message: string }
 > {
-  if (!canSuggestMeal(subject)) return { ok: false, message: UNAVAILABLE };
+  const config = pilotConfig(subject);
+  if (!config) return { ok: false, message: UNAVAILABLE };
+  if (!config.dietEnabled) return { ok: true, plan: null };
   const description = await readDietDescription();
   return { ok: true, plan: description ? { description, version: dietVersion(description) } : null };
 }
@@ -102,7 +115,7 @@ export async function suggestMeal(subject: string | undefined, input: unknown): 
   if ([...selected].some(id => !owned.has(id))) return { ok: false, message: "Izaberite namirnice iz svog kataloga." };
   const eligible = new Map(catalog.filter(food => !pantryStaple.test(normalizeFoodName(food.name))).map(food => [food.id, food]));
   const selectedStaples = catalog.filter(food => selected.has(food.id) && !eligible.has(food.id)).map(food => food.name);
-  const description = data.useDiet ? await readDietDescriptionForOwner(userId) : "";
+  const description = data.useDiet && config.dietEnabled ? await readDietDescriptionForOwner(userId) : "";
   if (description && dietVersion(description) !== data.dietVersion) {
     return { ok: false, dietChanged: true, message: "Plan se promenio. Pogledajte ga ponovo pre slanja." };
   }
@@ -110,14 +123,12 @@ export async function suggestMeal(subject: string | undefined, input: unknown): 
     return { ok: false, message: "Dostigli ste dnevni limit od 10 AI predloga. Pokušajte sutra (od 00:00 UTC)." };
   }
 
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
   try {
-    const client = new OpenAI({ apiKey: config.apiKey, maxRetries: 0, timeout: TIMEOUT_MS, logLevel: "off" });
-    const response = await client.responses.parse({
+    const client = new GoogleGenAI({ apiKey: config.apiKey, vertexai: false, httpOptions: { retryOptions: { attempts: 1 } } });
+    const response = await client.models.generateContent({
       model: config.model,
-      store: false,
-      max_output_tokens: 600,
-      instructions: prompt,
-      input: JSON.stringify({
+      contents: JSON.stringify({
         tipObroka: MEAL_TYPES[data.mealType],
         lokalnoVreme: data.localTime,
         izabraniId: [...selected].filter(id => eligible.has(id)),
@@ -126,13 +137,24 @@ export async function suggestMeal(subject: string | undefined, input: unknown): 
         ...(description ? { planIshrane: description } : {}),
         ...(data.guidance ? { smernica: data.guidance } : {}),
       }),
-      text: { format: zodTextFormat(responseSchema, "meal_suggestion") },
-    }, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (response.status !== "completed") throw new Error("Incomplete AI response");
-    if (response.output.some(item => item.type === "message" && item.content.some(part => part.type === "refusal"))) {
-      return { ok: false, message: "AI nije mogao da ponudi obrok. Pokušajte sa drugim izborom ili dopunite smernicu." };
+      config: {
+        abortSignal: signal,
+        systemInstruction: prompt,
+        maxOutputTokens: 600,
+        responseMimeType: "application/json",
+        responseJsonSchema: geminiResponseSchema,
+      },
+    });
+    signal.throwIfAborted();
+    const candidate = response.candidates?.[0];
+    const blockReason = response.promptFeedback?.blockReason;
+    if ((blockReason && blockReason !== BlockedReason.BLOCKED_REASON_UNSPECIFIED) ||
+      (candidate?.finishReason && blockedFinishReasons.has(candidate.finishReason))) {
+      return { ok: false, message: BLOCKED };
     }
-    const result = responseSchema.parse(response.output_parsed);
+    if (candidate?.finishReason !== FinishReason.STOP) throw new Error("Incomplete AI response");
+    const output = candidate.content?.parts?.filter(part => !part.thought).map(part => part.text).join("") ?? "";
+    const result = responseSchema.parse(JSON.parse(output));
     const ids = result.foodIds;
     if (new Set(ids).size !== ids.length || ids.some(id => !eligible.has(id))) throw new Error("Invalid AI food IDs");
     if (result.status !== "suggestion") {
@@ -146,8 +168,11 @@ export async function suggestMeal(subject: string | undefined, input: unknown): 
     if (sentenceCount < 2 || sentenceCount > 3 || !/[.!?]$/u.test(note)) throw new Error("Invalid AI preparation");
     return { ok: true, suggestion: { name, note, foods: ids.map(id => eligible.get(id)!) } };
   } catch (error) {
-    if (error instanceof OpenAI.APIConnectionTimeoutError || error instanceof OpenAI.APIUserAbortError) {
+    if (signal.aborted) {
       return { ok: false, message: "Isteklo je vreme za AI predlog. Pokušajte ponovo." };
+    }
+    if (error instanceof ApiError && error.status === 429) {
+      return { ok: false, message: "Dostignut je Gemini limit zahteva. Pokušajte kasnije." };
     }
     return { ok: false, message: UNAVAILABLE };
   }

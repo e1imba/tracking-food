@@ -50,7 +50,7 @@ test("reviews and edits an AI draft before saving, with separate manual entry", 
     await search.press("Enter");
     await expect(modal.getByRole("button", { name: `Ukloni ${name}` })).toBeVisible();
   }
-  const dietChoice = modal.getByRole("checkbox", { name: "Pošalji ovaj plan OpenAI-u uz predlog" });
+  const dietChoice = modal.getByRole("checkbox", { name: "Pošalji ovaj plan Google-u uz predlog" });
   await expect(dietChoice).toHaveCount(0);
   await modal.getByRole("button", { name: "Prikaži plan ishrane" }).click();
   await expect(modal.getByText("Povrće za ručak.", { exact: false })).toBeVisible();
@@ -63,12 +63,17 @@ test("reviews and edits an AI draft before saving, with separate manual entry", 
   await expect(guidance).toHaveValue("Samo čokoladno mleko za slani ručak");
   await expect(modal.getByRole("button", { name: "Ukloni Čokoladno mleko" })).toBeVisible();
 
+  await guidance.fill("Sintetički Gemini limit");
+  await generate.click();
+  await expect(modal.getByText("Dostignut je Gemini limit zahteva. Pokušajte kasnije.")).toBeVisible();
+  await expect(guidance).toHaveValue("Sintetički Gemini limit");
+
   await guidance.fill("Slani ručak");
   for (const width of isMobile ? [360, 390] : [768, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     const overflowing = await modal.evaluate(element => element.scrollWidth > element.clientWidth);
     expect(overflowing).toBe(false);
-    if (process.env.CAPTURE_UI) await page.screenshot({ path: testInfo.outputPath(`ai-plan-${width}.png`) });
+    if (process.env.CAPTURE_UI_ISSUE31) await page.screenshot({ path: testInfo.outputPath(`ai-plan-${width}.png`) });
   }
   await generate.click();
   const name = modal.getByRole("combobox", { name: "Naziv obroka" });
@@ -81,7 +86,7 @@ test("reviews and edits an AI draft before saving, with separate manual entry", 
   await expect(modal.getByRole("button", { name: "Ukloni Biber" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Izmeni obrok „Krompir sa jogurtom“", includeHidden: true })).toHaveCount(0);
   await modal.evaluate(element => element.querySelector(".form-scroll")!.scrollTop = 0);
-  if (process.env.CAPTURE_UI) await page.screenshot({ path: testInfo.outputPath("ai-review.png") });
+  if (process.env.CAPTURE_UI_ISSUE31) await page.screenshot({ path: testInfo.outputPath("ai-review.png") });
 
   const finalName = `Ručak iz nacrta ${randomUUID().slice(0, 8)}`;
   await name.fill(finalName);

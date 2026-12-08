@@ -26,7 +26,7 @@ export default defineConfig({
     { name: "mobile-chromium", use: { ...devices["Pixel 7"] } },
   ],
   webServer: [{
-    command: "node tests/e2e/fixtures/openai.mjs",
+    command: "node tests/e2e/fixtures/gemini.mjs",
     url: "http://127.0.0.1:3101/health",
     reuseExistingServer: false,
   }, {
@@ -42,9 +42,10 @@ export default defineConfig({
       AUTH_GOOGLE_ID: "synthetic-google-client",
       AUTH_GOOGLE_SECRET: "synthetic-google-secret",
       AI_MEALS_PILOT_GOOGLE_SUB: aiSubject,
-      OPENAI_API_KEY: "synthetic-openai-key",
-      OPENAI_MODEL: "synthetic-structured-model",
-      OPENAI_BASE_URL: "http://127.0.0.1:3101/v1",
+      AI_MEALS_GEMINI_MODE: "synthetic",
+      GEMINI_API_KEY: "synthetic-gemini-key",
+      GEMINI_MODEL: "gemini-3.1-flash-lite",
+      GOOGLE_GEMINI_BASE_URL: "http://127.0.0.1:3101",
     },
     timeout: 60_000,
   }],

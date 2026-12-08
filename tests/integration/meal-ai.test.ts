@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readMealAiDiet, requestMealSuggestion } from "../../src/app/actions/meal-ai";
-import { readDietDescriptionForOwner } from "../../src/features/diet/service";
+import { mealAiAvailability } from "../../src/features/meals/ai-service";
+import { readDietDescription, readDietDescriptionForOwner } from "../../src/features/diet/service";
 import { requireUser } from "../../src/lib/auth/require-user";
 import { getDb } from "../../src/lib/db";
 import { dietPlans, foods, mealSuggestionUsage, meals, users } from "../../src/lib/db/schema";
@@ -37,8 +38,8 @@ function input(foodIds = [owner.catalog[0].id]) {
   return { foodIds, useDiet: false, guidance: "Slani ručak", mealType: "lunch", localTime: "2026-12-08T13:00" };
 }
 
-function response(content: object, status = "completed") {
-  return Response.json({ status, output: [{ type: "message", content: [content] }] });
+function response(text: string, finishReason = "STOP") {
+  return Response.json({ candidates: [{ finishReason, content: { role: "model", parts: [{ text }] } }] });
 }
 
 function proposal(foodIds = [owner.catalog[0].id, owner.catalog[2].id]) {
@@ -49,13 +50,14 @@ function proposal(foodIds = [owner.catalog[0].id, owner.catalog[2].id]) {
 }
 
 function structured(result: object) {
-  return response({ type: "output_text", text: JSON.stringify(result) });
+  return response(JSON.stringify(result));
 }
 
-function sentBody(call = 0) {
+function sentBody(call = 0, model = "gemini-3.1-flash-lite") {
   const [url, init] = provider.mock.calls[call];
-  expect(url.toString()).toBe("https://api.openai.com/v1/responses");
-  return JSON.parse(String(init?.body));
+  expect(url.toString()).toBe(`https://generativelanguage.googleapis.com/v1/models/${model}:generateContent`);
+  const body = JSON.parse(String(init?.body));
+  return { body, input: JSON.parse(body.contents[0].parts[0].text) };
 }
 
 beforeEach(async () => {
@@ -65,9 +67,10 @@ beforeEach(async () => {
   other = await seed(["Tuđa sintetička namirnica"], "Tuđi sintetički plan");
   vi.mocked(requireUser).mockResolvedValue({ id: owner.subject });
   vi.stubEnv("AI_MEALS_PILOT_GOOGLE_SUB", owner.subject);
-  vi.stubEnv("OPENAI_API_KEY", "synthetic-openai-key");
-  vi.stubEnv("OPENAI_MODEL", "synthetic-structured-model");
-  vi.stubEnv("OPENAI_BASE_URL", "https://api.openai.com/v1");
+  vi.stubEnv("AI_MEALS_GEMINI_MODE", "synthetic");
+  vi.stubEnv("GEMINI_API_KEY", "synthetic-gemini-key");
+  vi.stubEnv("GEMINI_MODEL", "");
+  vi.stubEnv("GOOGLE_GEMINI_BASE_URL", "https://generativelanguage.googleapis.com");
   vi.stubGlobal("fetch", provider);
   provider.mockImplementation(async () => structured(proposal()));
 });
@@ -88,7 +91,7 @@ afterAll(async () => {
   await db.$client.end();
 });
 
-it("checks session, pilot access and the full selection before spending quota or calling OpenAI", async () => {
+it("checks session, pilot access and the full selection before spending quota or calling Gemini", async () => {
   vi.mocked(requireUser).mockRejectedValueOnce(new Error("redirect login"));
   await expect(requestMealSuggestion(input())).rejects.toThrow("redirect login");
   vi.mocked(requireUser).mockResolvedValueOnce({ id: other.subject });
@@ -100,6 +103,13 @@ it("checks session, pilot access and the full selection before spending quota or
     expect(await requestMealSuggestion(input(selection))).toMatchObject({ ok: false });
   }
   expect(await requestMealSuggestion({ ...input(), localTime: "2026-02-31T13:00" })).toMatchObject({ ok: false });
+  for (const [variable, value] of [["GEMINI_API_KEY", ""], ["AI_MEALS_GEMINI_MODE", ""],
+    ["AI_MEALS_GEMINI_MODE", "typo"]]) {
+    vi.stubEnv(variable, value);
+    expect(mealAiAvailability(owner.subject)).toBeNull();
+    expect(await requestMealSuggestion(input())).toMatchObject({ ok: false });
+    vi.stubEnv("GEMINI_API_KEY", "synthetic-gemini-key");
+  }
   expect(provider).not.toHaveBeenCalled();
   expect(await db.select().from(mealSuggestionUsage).where(eq(mealSuggestionUsage.userId, owner.id))).toEqual([]);
 });
@@ -111,18 +121,19 @@ it("sends the owner's eligible catalog and selected spices without reading an un
   } });
   expect(readDietDescriptionForOwner).not.toHaveBeenCalled();
   expect(provider).toHaveBeenCalledTimes(1);
-  const body = sentBody();
-  expect(body).toMatchObject({ model: "synthetic-structured-model", store: false, max_output_tokens: 600,
-    text: { format: { type: "json_schema", strict: true } } });
-  expect(JSON.parse(body.input)).toEqual({
+  const { body, input: context } = sentBody();
+  expect(body.generationConfig).toMatchObject({
+    maxOutputTokens: 600, responseMimeType: "application/json",
+    responseJsonSchema: { type: "object", additionalProperties: false },
+  });
+  expect(context).toEqual({
     tipObroka: "Ručak", lokalnoVreme: "2026-12-08T13:00",
     izabraniId: [owner.catalog[0].id, owner.catalog[1].id], izabraniZacini: ["Crni biber"],
     katalog: expect.arrayContaining(owner.catalog.slice(0, 3)), smernica: "Slani ručak",
   });
-  expect(body.input).not.toContain(other.catalog[0].id);
-  expect(body.input).not.toContain(owner.catalog[3].id);
-  expect(body.instructions).toContain("svaki glavni sastojak");
-  expect(body.instructions).toContain("2–3 kratke");
+  expect(context.katalog).toHaveLength(3);
+  expect(body.systemInstruction.parts[0].text).toContain("svaki glavni sastojak");
+  expect(body.systemInstruction.parts[0].text).toContain("2–3 kratke");
   if (result.ok) expect(result.suggestion.note).not.toMatch(/čokoladno mleko|piletin|brašno/iu);
   expect(await db.select().from(meals).where(eq(meals.userId, owner.id))).toEqual([]);
 });
@@ -133,7 +144,7 @@ it("requires the previewed version for a plan and works without an existing plan
   if (!preview.ok || !preview.plan) throw new Error("Missing synthetic preview");
   const consent = { ...input(), useDiet: true, dietVersion: preview.plan.version };
   expect(await requestMealSuggestion(consent)).toMatchObject({ ok: true });
-  expect(JSON.parse(sentBody().input)).toHaveProperty("planIshrane", preview.plan.description);
+  expect(sentBody().input).toHaveProperty("planIshrane", preview.plan.description);
   expect(readDietDescriptionForOwner).toHaveBeenCalledWith(owner.id);
   await db.update(dietPlans).set({ description: "Novi sintetički plan" }).where(eq(dietPlans.userId, owner.id));
   expect(await requestMealSuggestion(consent)).toMatchObject({ ok: false, dietChanged: true });
@@ -141,7 +152,28 @@ it("requires the previewed version for a plan and works without an existing plan
   await db.delete(dietPlans).where(eq(dietPlans.userId, owner.id));
   expect(await readMealAiDiet()).toEqual({ ok: true, plan: null });
   expect(await requestMealSuggestion({ ...input(), useDiet: true })).toMatchObject({ ok: true });
-  expect(JSON.parse(sentBody(1).input)).not.toHaveProperty("planIshrane");
+  expect(sentBody(1).input).not.toHaveProperty("planIshrane");
+});
+
+it("reads or sends a real plan only when the paid environment explicitly enables it and the user consents", async () => {
+  vi.stubEnv("AI_MEALS_GEMINI_MODE", "paid");
+  vi.stubEnv("GEMINI_MODEL", "gemini-custom-test-model");
+  expect(mealAiAvailability(owner.subject)).toEqual({ dietEnabled: false });
+  expect(await readMealAiDiet()).toEqual({ ok: true, plan: null });
+  expect(readDietDescription).not.toHaveBeenCalled();
+  const forcedConsent = { ...input(), useDiet: true, dietVersion: "a".repeat(64) };
+  expect(await requestMealSuggestion(forcedConsent)).toMatchObject({ ok: true });
+  expect(readDietDescriptionForOwner).not.toHaveBeenCalled();
+  expect(sentBody(0, "gemini-custom-test-model").input).not.toHaveProperty("planIshrane");
+
+  vi.stubEnv("AI_MEALS_GEMINI_MODE", "paid-with-diet");
+  expect(mealAiAvailability(owner.subject)).toEqual({ dietEnabled: true });
+  expect(await requestMealSuggestion(forcedConsent)).toMatchObject({ ok: false, dietChanged: true });
+  expect(provider).toHaveBeenCalledTimes(1);
+  const preview = await readMealAiDiet();
+  if (!preview.ok || !preview.plan) throw new Error("Missing synthetic preview");
+  expect(await requestMealSuggestion({ ...forcedConsent, dietVersion: preview.plan.version })).toMatchObject({ ok: true });
+  expect(sentBody(1, "gemini-custom-test-model").input).toHaveProperty("planIshrane", preview.plan.description);
 });
 
 it("handles clarification, refusal, invalid output and service failure without exposing upstream errors", async () => {
@@ -151,17 +183,26 @@ it("handles clarification, refusal, invalid output and service failure without e
     provider.mockResolvedValueOnce(structured(reply));
     expect(await requestMealSuggestion(input())).toEqual({ ok: false, message: reply.message });
   }
-  provider.mockResolvedValueOnce(response({ type: "refusal", refusal: "synthetic internal refusal" }));
+  provider.mockResolvedValueOnce(Response.json({ promptFeedback: { blockReason: "SAFETY", blockReasonMessage: "synthetic internal refusal" } }));
   expect(await requestMealSuggestion(input())).toMatchObject({ ok: false, message: expect.stringContaining("nije mogao") });
   for (const reply of [structured(proposal([other.catalog[0].id])), structured(proposal([randomUUID()])),
     structured(proposal([owner.catalog[3].id])),
     structured({ status: "suggestion" }), structured({ ...proposal(), note: "Ispecite krompir." }),
-    response({ type: "output_text", text: "{" }, "incomplete"),
+    response("{", "MAX_TOKENS"),
     Response.json({ error: { message: "synthetic private upstream details" } }, { status: 503 })]) {
     provider.mockResolvedValueOnce(reply);
     expect(await requestMealSuggestion(input())).toEqual({ ok: false, message: "AI predlog trenutno nije dostupan. Pokušajte ponovo." });
   }
   expect(provider).toHaveBeenCalledTimes(10);
+});
+
+it("handles Gemini 429 and a blocked candidate without retrying either request", async () => {
+  provider.mockResolvedValueOnce(Response.json({ error: { code: 429, status: "RESOURCE_EXHAUSTED", message: "private" } }, { status: 429 }));
+  expect(await requestMealSuggestion(input())).toMatchObject({ ok: false, message: expect.stringContaining("Gemini limit") });
+  expect(provider).toHaveBeenCalledTimes(1);
+  provider.mockResolvedValueOnce(response("", "SAFETY"));
+  expect(await requestMealSuggestion(input())).toMatchObject({ ok: false, message: expect.stringContaining("nije mogao") });
+  expect(provider).toHaveBeenCalledTimes(2);
 });
 
 it("aborts the provider after the configured deadline and counts the attempt", async () => {

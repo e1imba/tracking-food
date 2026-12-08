@@ -12,11 +12,12 @@ import { MEAL_TYPES, suggestedMealType, type MealRecord } from "./meal-types";
 import { matchingMeals, type MealSuggestion } from "./suggestions";
 import { MAX_AI_FOODS, MAX_AI_GUIDANCE, type AiDietPreview, type AiMealSuggestion } from "./ai-suggestion";
 
-export function MealForm({ entry, catalog: initialCatalog, suggestions, aiMode = false }: {
+export function MealForm({ entry, catalog: initialCatalog, suggestions, aiMode = false, dietEnabled = false }: {
   entry: MealRecord | null;
   catalog: { id: string; name: string }[];
   suggestions: MealSuggestion[];
   aiMode?: boolean;
+  dietEnabled?: boolean;
 }) {
   const { onClose, onDirtyChange, onSavingChange, onSuccess } = useJournalForm();
   const [initialTime] = useState(() => localDateTime(entry ? new Date(entry.occurredAt) : new Date()));
@@ -121,7 +122,8 @@ export function MealForm({ entry, catalog: initialCatalog, suggestions, aiMode =
     setAiMessage("");
     try {
       const result = await requestMealSuggestion({
-        foodIds: selected, useDiet, dietVersion: useDiet ? plan?.version : undefined, guidance, mealType, localTime,
+        foodIds: selected, useDiet: dietEnabled && useDiet,
+        dietVersion: dietEnabled && useDiet ? plan?.version : undefined, guidance, mealType, localTime,
       });
       if (version !== draftVersion.current) {
         setAiMessage("Unos je izmenjen. Zatražite novi predlog sa trenutnim izborom.");
@@ -225,20 +227,20 @@ export function MealForm({ entry, catalog: initialCatalog, suggestions, aiMode =
       </button>}
       {errors.mealType && <span role="alert">Izaberite tip obroka.</span>}
       {planning ? <section className="ai-meal-fields" aria-label="Smernice za predlog">
-        {plan === undefined && <button type="button" className="secondary" disabled={dietLoading || generating} onClick={showDiet}>
+        {dietEnabled && plan === undefined && <button type="button" className="secondary" disabled={dietLoading || generating} onClick={showDiet}>
           {dietLoading ? "Učitavanje plana…" : "Prikaži plan ishrane"}
         </button>}
-        {plan === null && <p className="field-help">Nemate sačuvan plan. Predlog možete dobiti i bez njega.</p>}
-        {plan && <div className="ai-diet-preview">
+        {dietEnabled && plan === null && <p className="field-help">Nemate sačuvan plan. Predlog možete dobiti i bez njega.</p>}
+        {dietEnabled && plan && <div className="ai-diet-preview">
           <p className="full-text">{plan.description}</p>
           <label className="ai-diet-choice"><input type="checkbox" checked={useDiet} onChange={event => setUseDiet(event.target.checked)} />
-            Pošalji ovaj plan OpenAI-u uz predlog
+            Pošalji ovaj plan Google-u uz predlog
           </label>
         </div>}
         {dietMessage && <p role="status" className="diet-error">{dietMessage}</p>}
         <label className="field">AI smernica (opciono)<textarea value={guidance} rows={2} maxLength={MAX_AI_GUIDANCE}
           className="control" onChange={event => setGuidance(event.target.value)} /></label>
-        <p className="field-help">OpenAI dobija nazive namirnica iz kataloga, tip, lokalno vreme i unetu smernicu.</p>
+        <p className="field-help">Google Gemini dobija nazive namirnica iz kataloga, tip, lokalno vreme i unetu smernicu.</p>
         <button type="button" className="primary" disabled={generating || !selected.length} onClick={generateSuggestion}>
           {generating ? "Pripremam predlog…" : "Predloži obrok"}
         </button>
