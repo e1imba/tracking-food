@@ -45,6 +45,7 @@ test("edits a legacy meal in place, recalculates its score and leaves other meal
   });
 
   await page.goto("/meals");
+  await page.getByRole("button", { name: "Svi datumi" }).click();
   const rows = visibleRows(page);
   const edit = page.getByRole("button", { name: "Izmeni obrok „Stari obrok“" });
   await expect(rows.last()).toContainText("3/5");
@@ -92,6 +93,7 @@ test("edits a legacy meal in place, recalculates its score and leaves other meal
   await expect(rows.last()).toContainText("Drugi obrok");
   await expect(rows.last()).toContainText("Ostaje");
   await page.reload();
+  await page.getByRole("button", { name: "Svi datumi" }).click();
   await expect(rows).toHaveCount(2);
   await expect(rows.first().locator("time")).toHaveAttribute("datetime", "2026-11-04T17:30:00.000Z");
   await expect(rows.first()).toContainText("Ispravljena napomena");
@@ -108,6 +110,7 @@ test("edits a symptom with discard confirmation, validation and retry after fail
     [owner, repeatedInstant]);
   });
   await page.goto("/symptoms");
+  await page.getByRole("button", { name: "Svi datumi" }).click();
   const rows = visibleRows(page);
   const edit = page.getByRole("button", { name: "Izmeni simptom „Stari simptom“" });
   const dialog = page.getByRole("dialog", { name: "Izmeni simptom" });
@@ -152,6 +155,7 @@ test("edits a symptom with discard confirmation, validation and retry after fail
   await expect(rows.last()).toContainText("Drugi simptom");
   await expect(rows.last()).toContainText("Ostaje");
   await page.reload();
+  await page.getByRole("button", { name: "Svi datumi" }).click();
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText("Ispravljena napomena");
   await expect(rows.first().locator("time")).toHaveAttribute("datetime", "2026-11-04T17:30:00.000Z");

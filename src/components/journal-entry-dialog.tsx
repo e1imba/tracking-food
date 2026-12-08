@@ -1,6 +1,9 @@
 "use client";
 
-import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { AddEntryButton } from "./add-entry-button";
+import { JournalIcon } from "./journal-icon";
+import { PageHeading } from "./journal-shell";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog";
 
 function revealFocusedField(dialog: HTMLDivElement) {
@@ -73,11 +76,15 @@ export function JournalEntryDialogContent({ children, onCloseAutoFocus }: {
   </DialogContent>;
 }
 
+type EntryFilterValues =
+  | { kind: "meal"; mealType: string | null }
+  | { kind: "symptom"; name: string; endedAt: string | null };
+
 type JournalFormControls = {
   onClose: () => void;
   onDirtyChange: (dirty: boolean) => void;
   onSavingChange: (saving: boolean) => void;
-  onSuccess: (message: string) => void;
+  onSuccess: (message: string, instant: string, values: EntryFilterValues) => void;
 };
 const JournalFormContext = createContext<JournalFormControls | null>(null);
 
@@ -87,9 +94,11 @@ export function useJournalForm() {
   return controls;
 }
 
-export function JournalEntryEditor<Entry extends { id: string }>({ addButton, alternateAdd, renderHistory, renderForm }: {
-  addButton: ReactElement;
-  alternateAdd?: { label: string; icon: ReactNode; renderForm: () => ReactNode };
+export function JournalEntryEditor<Entry extends { id: string }>({ title, addLabel, alternateAdd, renderHistory, renderForm, afterSave }: {
+  title: string;
+  addLabel: string;
+  alternateAdd?: { label: string; renderForm: () => ReactNode };
+  afterSave: (message: string, instant: string, values: EntryFilterValues) => string;
   renderHistory: (edit: (entry: Entry) => void) => ReactNode;
   renderForm: (entry: Entry | null) => ReactNode;
 }) {
@@ -120,12 +129,12 @@ export function JournalEntryEditor<Entry extends { id: string }>({ addButton, al
     setOpen(false);
   }, []);
 
-  const onSuccess = useCallback((message: string) => {
+  const onSuccess: JournalFormControls["onSuccess"] = (message, instant, values) => {
     dirty.current = false;
     restoredEdit.current = null;
     setOpen(false);
-    setMessage(message);
-  }, []);
+    setMessage(afterSave(message, instant, values));
+  };
 
   const findEditButton = useCallback((id: string) => {
     const buttons = history.current?.querySelectorAll<HTMLButtonElement>(`[data-edit-entry="${CSS.escape(id)}"]`);
@@ -136,46 +145,44 @@ export function JournalEntryEditor<Entry extends { id: string }>({ addButton, al
     const restored = restoredEdit.current;
     if (open || !restored || restored.button.isConnected) return;
     // Revalidation may move a mobile row to another day after closing the dialog.
-    if (document.activeElement === document.body) findEditButton(restored.id)?.focus();
+    if (document.activeElement === document.body) (findEditButton(restored.id) ?? history.current)?.focus();
     restoredEdit.current = null;
   }, [findEditButton, open, renderHistory]);
 
-  return <>
-    <section ref={history} aria-label="Privatna istorija">{renderHistory(openEntry)}</section>
+  return <Dialog open={open} onOpenChange={next => next ? openEntry(null) : close()}>
+    <PageHeading title={title}>
+      <DialogTrigger asChild><AddEntryButton label={addLabel} /></DialogTrigger>
+      {alternateAdd && <button ref={alternateTrigger} type="button" className="secondary alternate-add"
+        aria-label={alternateAdd.label} aria-haspopup="dialog" aria-expanded={open && alternate} onClick={() => {
+          setEntry(null);
+          setAlternate(true);
+          setMessage("");
+          setOpen(true);
+        }}>
+        <JournalIcon name="sparkle" /><span>{alternateAdd.label}</span>
+      </button>}
+    </PageHeading>
     <p role="status" className="save-confirmation">{message}</p>
-    <Dialog open={open} onOpenChange={next => next ? openEntry(null) : close()}>
-      <div className={alternateAdd ? "entry-island entry-island-pair" : "entry-island"}>
-        <DialogTrigger asChild>{addButton}</DialogTrigger>
-        {alternateAdd && <button ref={alternateTrigger} type="button" className="add-meal add-alternate"
-          aria-label={alternateAdd.label} aria-haspopup="dialog" aria-expanded={open && alternate} onClick={() => {
-            setEntry(null);
-            setAlternate(true);
-            setMessage("");
-            setOpen(true);
-          }}>
-          {alternateAdd.icon}<span role="tooltip" className="add-tooltip">{alternateAdd.label}</span>
-        </button>}
-      </div>
-      <JournalEntryDialogContent onCloseAutoFocus={event => {
-        if (alternate && alternateTrigger.current) {
-          event.preventDefault();
-          alternateTrigger.current.focus();
-          return;
-        }
-        if (!entry) return;
-        const button = findEditButton(entry.id);
-        if (button) {
-          event.preventDefault();
-          button.focus();
-          restoredEdit.current = { id: entry.id, button };
-        }
-      }}>
-        {open && <JournalFormContext.Provider value={{ onClose: close, onDirtyChange, onSavingChange, onSuccess }}>
-          {alternate && alternateAdd ? alternateAdd.renderForm() : renderForm(entry)}
-        </JournalFormContext.Provider>}
-      </JournalEntryDialogContent>
-    </Dialog>
-  </>;
+    <section ref={history} aria-label="Privatna istorija" tabIndex={-1}>{renderHistory(openEntry)}</section>
+    <JournalEntryDialogContent onCloseAutoFocus={event => {
+      if (alternate && alternateTrigger.current) {
+        event.preventDefault();
+        alternateTrigger.current.focus();
+        return;
+      }
+      if (!entry) return;
+      const button = findEditButton(entry.id);
+      event.preventDefault();
+      if (button) {
+        button.focus();
+        restoredEdit.current = { id: entry.id, button };
+      } else history.current?.focus();
+    }}>
+      {open && <JournalFormContext.Provider value={{ onClose: close, onDirtyChange, onSavingChange, onSuccess }}>
+        {alternate && alternateAdd ? alternateAdd.renderForm() : renderForm(entry)}
+      </JournalFormContext.Provider>}
+    </JournalEntryDialogContent>
+  </Dialog>;
 }
 
 export function HistoryEditButton({ id, label, onClick }: { id: string; label: string; onClick: () => void }) {

@@ -10,8 +10,6 @@ async function signIn(context: BrowserContext) {
 }
 
 async function navigate(page: Page, name: string) {
-  const menu = page.getByRole("button", { name: "Otvori meni" });
-  if (await menu.isVisible()) await menu.click();
   await page.getByRole("navigation", { name: "Glavna navigacija" }).getByRole("link", { name, exact: true }).click();
 }
 
@@ -102,8 +100,9 @@ test("catalog, groups and local rules update a previously logged meal across the
   if (process.env.CAPTURE_FOOD_UI) await page.screenshot({ path: testInfo.outputPath("groups.png") });
 
   await navigate(page, "Obroci");
+  await page.getByRole("button", { name: "Svi datumi" }).click();
   await expect(rating).toContainText("3,5/5 · 2/3 ocenjenih");
-  await expect(page.getByText("Ručak", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.locator(".meal-type:visible").filter({ hasText: "Ručak" })).toBeVisible();
   if (process.env.CAPTURE_FOOD_UI) await page.screenshot({ path: testInfo.outputPath("meal-rating.png") });
 
   await navigate(page, "Namirnice");
@@ -112,6 +111,7 @@ test("catalog, groups and local rules update a previously logged meal across the
   await interval.getByRole("combobox", { name: "Ocena", exact: true }).selectOption("1");
   await save(page, "Sačuvaj grupu");
   await navigate(page, "Obroci");
+  await page.getByRole("button", { name: "Svi datumi" }).click();
   await expect(rating).toContainText("1,5/5 · 2/3 ocenjenih");
 
   await navigate(page, "Namirnice");
@@ -146,6 +146,7 @@ test("catalog, groups and local rules update a previously logged meal across the
   await expect(row(page, "Pirinač")).toContainText("Osnovna ocena 2/5");
   await expect(row(page, "Pirinač")).toContainText("04:00–12:00 · 3/5");
   await navigate(page, "Obroci");
+  await page.getByRole("button", { name: "Svi datumi" }).click();
   await expect(rating).toContainText("3/5 · 2/3 ocenjenih");
   await expect(page.locator(".meal-name:visible, .meal-row h3:visible")).toContainText("Retroaktivni obrok");
   await expect(page.getByText(/Jogurt.*Krastavac.*Pirinač/).filter({ visible: true })).toBeVisible();

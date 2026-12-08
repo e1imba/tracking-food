@@ -29,7 +29,7 @@ it("persists multiple active symptoms, retroactive instants, optional fields and
   await saveSymptom({ ...input, name: "Noviji", startedAt: "2026-01-11T10:00:00Z", severity: 7, note: "  Synthetic <script>  " });
   expect(await readSymptoms()).toEqual([
     expect.objectContaining({ name: "Noviji", severity: 7, note: "Synthetic <script>" }),
-    { id, name: input.name, startedAt: "2026-01-10T11:30:00.000Z", severity: null, note: null },
+    { id, name: input.name, startedAt: "2026-01-10T11:30:00.000Z", endedAt: null, severity: null, note: null },
   ]);
   const [user] = await db.select().from(users).where(eq(users.googleSub, subjects[0]));
   expect((await db.select().from(symptoms).where(eq(symptoms.userId, user.id))).every(row => row.endedAt === null)).toBe(true);
@@ -82,6 +82,6 @@ it("edits only the owner's symptom and keeps its exact start and lifecycle field
   expect((await readSymptoms()).find(symptom => symptom.id === id)).toMatchObject({ name: "Ispravljen simptom", severity: null, note: null });
   await updateSymptom({ id, startedAt: "2026-12-01T14:00:00+01:00", severity: 4, note: "Izmenjena napomena" });
   const history = await readSymptoms();
-  expect(history[0]).toEqual({ id, name: "Ispravljen simptom", startedAt: "2026-12-01T13:00:00.000Z", severity: 4, note: "Izmenjena napomena" });
+  expect(history[0]).toEqual({ id, name: "Ispravljen simptom", startedAt: "2026-12-01T13:00:00.000Z", endedAt: endedAt.toISOString(), severity: 4, note: "Izmenjena napomena" });
   expect(history.slice(1)).toEqual(others);
 });

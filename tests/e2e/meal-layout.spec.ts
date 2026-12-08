@@ -10,16 +10,13 @@ test.beforeEach(async ({ context }) => {
     token: { sub: `synthetic-layout-${randomUUID()}`, email: "dnevnik@example.test" } }), url: AUTH_TEST_ORIGIN }]);
 });
 
-test("drawer, modal focus, Escape, discard and failed save retain input", async ({ page }) => {
+test("floating navigation, modal focus, Escape, discard and failed save retain input", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page).toHaveURL("/meals");
-  const menu = page.getByRole("button", { name: "Otvori meni" });
-  await menu.click();
-  await expect(page.getByRole("dialog", { name: "Navigacija" })).toBeVisible();
-  await expect(page.getByRole("dialog").getByRole("link", { name: "Obroci" })).toHaveAttribute("aria-current", "page");
-  await page.keyboard.press("Escape");
-  await expect(menu).toBeFocused();
+  const navigation = page.getByRole("navigation", { name: "Glavna navigacija" });
+  await expect(navigation.getByRole("link")).toHaveCount(4);
+  await expect(navigation.getByRole("link", { name: "Obroci" })).toHaveAttribute("aria-current", "page");
   await openEntry(page);
   const name = page.getByLabel("Naziv obroka");
   await expect(page.getByRole("heading", { name: "Novi obrok" })).toBeFocused();
@@ -70,19 +67,22 @@ for (const width of [360, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.getByRole("button", { name: "Sačuvaj obrok" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page.getByRole("status")).toHaveText("Obrok je sačuvan.");
+    await expect(page.getByRole("status")).toContainText("Obrok je sačuvan.");
     const overview = page.locator(width >= 1024 ? ".desktop-history" : ".mobile-history");
     await overview.getByText("Prikaži više", { exact: true }).click();
     await expect(overview).toContainText(note.trim());
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const action = page.getByRole("button", { name: "Dodaj obrok", exact: true });
-    await expect(action).toBeInViewport();
-    const last = await overview.boundingBox();
-    const fab = await action.boundingBox();
-    expect(last!.y + last!.height).toBeLessThan(fab!.y);
+    if (width < 1024) {
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const navigation = page.getByRole("navigation", { name: "Glavna navigacija" });
+      await expect(action).toBeInViewport();
+      const last = await overview.boundingBox();
+      const island = await navigation.boundingBox();
+      expect(last!.y + last!.height).toBeLessThan(island!.y);
+    }
     await action.focus();
-    await expect(page.getByRole("tooltip")).toBeVisible();
+    await expect(action).toBeFocused();
     if (process.env.CAPTURE_UI && testInfo.project.name === "desktop-chromium" && [390, 1440].includes(width)) {
       await overview.getByText("Prikaži manje", { exact: true }).click();
       await page.evaluate(() => { (document.activeElement as HTMLElement)?.blur(); window.scrollTo(0, 0); });

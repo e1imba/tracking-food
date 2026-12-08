@@ -5,36 +5,40 @@ description: Apply Tracking Food's agreed mobile-first visual and interaction st
 
 # Tracking Food styling
 
-Read AGENTS.md, the current ticket and canonical specifications first. This skill
-records issue #13's confirmed style; future confirmed requirements take precedence.
-Use existing tokens and concrete components in `src/app/globals.css` and
-`src/components/ui/dialog.tsx`. Do not introduce a generic design-system project.
+Read AGENTS.md, the confirmed ticket and both canonical specifications. Issue
+#33 defines the current visual style. Use the concrete components and semantic
+tokens in `src/app/globals.css` and the Radix dialog primitive.
 
-- Canvas #F6F7F9, white surfaces, ink #17212B, emerald #087F6B. Use muted text
-  with readable contrast. Keep the same system sans-serif typography across pages.
-- Spacing: 4/8/12/16/24/32 px; radius 12–16 px. Subtle borders; reserve prominent
-  shadows for floating controls and panels. Keep overview content compact and useful.
-- Start at 360 px. At >=1024 px use the 240 px sidebar. Smaller screens use the
-  compact header and left navigation drawer. Only implemented destinations appear.
-  Account and logout live at the bottom of navigation. Mark the current destination.
-- Meal overview: desktop table; mobile rows grouped by device-local date. Wrap long
-  words, expand long content with a keyboard-accessible control, never hide data
-  permanently or require horizontal scrolling. Preserve space below the last row.
-- One meal action: bottom-center island on mobile, bottom-right on desktop. Display
-  plus and fork/knife SVG, aria-hidden icons, aria-label and hover/focus tooltip
-  “Dodaj obrok”. Respect safe-area insets. Do not add speculative tab destinations.
-- Use the Radix-backed shadcn-style dialog primitive for modal panels/drawers:
-  accessible title/description, trapped/restored focus, Escape, inert background.
-  Meal and symptom forms fill the visible viewport on phones in either orientation,
-  with close and save in the compact header and initial focus on the title.
-  Existing meal and food suggestions appear below their fields in the scrolling
-  meal form. On larger screens, both forms use a modal up to 560 px with save in
-  the footer and initial focus on the name field. Scroll the body and keep the
-  focused control and submit inside the visible viewport.
-- Label every field. Targets >=44 px, visible focus, 16 px input text. Search the
-  catalog, show removable selections and allow new foods without a long checkbox
-  list. Errors retain input; successful saves close the panel and announce success.
-  Confirm before discarding entered data. Initialize time each time input opens.
-- Verify 360/390/768/1440 px, long synthetic text, empty states, keyboard focus,
-  Escape, scroll, software keyboard and safe area. Capture desktop/mobile evidence;
-  distinguish browser emulation from a physical-device check in the PR.
+- Use one system sans-serif stack. Titles are 30–34 px on phones and 32–36 px on
+  desktop. Use 15–16 px for content, 12–13 px for metadata and tabular figures
+  for dates, times and ratings. Use 4/8/12/16/24/32 px spacing and 12–16 px
+  surface radii. Use consistent outline icons.
+- Use cool slate/graphite surfaces, distinct surface and control borders and
+  closely related blue/indigo accents. Use the section accent for selected
+  navigation, dates and direct actions. Scores, success and errors have separate
+  semantic tokens and visible text. Avoid decorative labels and oversized heroes.
+- Light, Dark and System follow the browser preference contract. Apply the saved
+  override before paint and keep OS changes live in System. Verify WCAG 2.2 AA
+  text/control contrast, 2 px offset focus rings and 16 px editable input text.
+- Below 1024 px use the icon-only floating bottom navigation with four accessible
+  destinations and current-page state. Put a separate 54 px contextual + beside
+  it on entry pages. Keep profile, theme and sign-out in the header. The AI pilot
+  action sits beside profile and opens its form directly. Leave room after the
+  last row and respect safe-area insets.
+- From 1024 px use the inset 240 px sidebar with icons and labels, account controls
+  below and direct actions in the page heading. Both navigations use translucent
+  tint and blur with a solid fallback. Higher contrast, reduced transparency and
+  forced colors use a solid surface. Honor reduced motion.
+- Keep a desktop table and compact mobile rows for journals. Preserve ratings and
+  coverage, ingredients, notes, edit and keyboard-accessible expansion. Use the
+  same week strip, date picker, Today/All dates and local filters across widths.
+- Use the Radix dialog for title/description, focus trap/restore and Escape.
+  Forms fill the visible viewport below 768 px and on short touch viewports.
+  Put Close and Save in the mobile header, with initial focus on the title.
+  Desktop uses a centered dialog up to 560 px with footer Save and initial focus
+  on the name. Keep the body scrollable and the focused field visible above the
+  keyboard. Preserve autocomplete, dirty protection and save feedback.
+- Verify light/dark at 360/390/768/1440 px and touch landscape, with long synthetic
+  text, empty states, keyboard, safe area, scrolling behind the island and solid
+  fallback. Capture actual renders and identify browser emulation and device
+  limitations in the PR.

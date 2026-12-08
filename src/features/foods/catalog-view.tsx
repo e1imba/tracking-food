@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AddEntryButton } from "../../components/add-entry-button";
+import { PageHeading } from "../../components/journal-shell";
 import { normalizeFoodName } from "../meals/schema";
 import { CatalogDialog } from "./catalog-dialog";
 import { formatHour } from "./editor-fields";
@@ -71,6 +73,12 @@ export function CatalogView({ catalog, groups }: Awaited<ReturnType<typeof readF
     showMessage("");
   }
   return <>
+    <PageHeading title="Namirnice">
+      <CatalogDialog key={active} trigger={<AddEntryButton label={active === 0 ? "Dodaj namirnicu" : "Dodaj grupu"} />}
+        onSaved={showMessage}>
+        {active === 0 ? <NewFoodForm /> : <GroupForm catalog={catalog} />}
+      </CatalogDialog>
+    </PageHeading>
     <div className="catalog-tabs" role="tablist" aria-label="Katalog namirnica" ref={tabList} onKeyDown={event => {
       let index: number;
       switch (event.key) {
@@ -105,11 +113,6 @@ export function CatalogView({ catalog, groups }: Awaited<ReturnType<typeof readF
             </select>
           </label>
         </div>
-        <div className="entry-island">
-          <CatalogDialog trigger={<button type="button" className="add-meal catalog-add"><span aria-hidden="true">＋</span>Dodaj namirnicu</button>} onSaved={showMessage}>
-            <NewFoodForm />
-          </CatalogDialog>
-        </div>
         {filtered.length ? <ul className="catalog-list">
           {filtered.map(food => {
             const group = food.groupId ? groupById.get(food.groupId) : undefined;
@@ -131,11 +134,6 @@ export function CatalogView({ catalog, groups }: Awaited<ReturnType<typeof readF
     </section>
     <section role="tabpanel" className="groups-panel" id="food-groups" aria-labelledby="tab-food-groups" hidden={active !== 1}>
       {active === 1 && <>
-        <div className="entry-island">
-          <CatalogDialog trigger={<button type="button" className="add-meal catalog-add"><span aria-hidden="true">＋</span>Dodaj grupu</button>} onSaved={showMessage}>
-            <GroupForm catalog={catalog} />
-          </CatalogDialog>
-        </div>
         {groups.length ? <ul className="catalog-list">
           {groups.map(group => {
             const count = counts.get(group.id) ?? 0;

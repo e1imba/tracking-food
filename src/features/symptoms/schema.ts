@@ -21,4 +21,4 @@ export const symptomFormSchema = z.object({
 });
 export type SymptomFormValues = z.infer<typeof symptomFormSchema>;
 
-export type SymptomRecord = { id: string; name: string; severity: number | null; note: string | null; startedAt: string };
+export type SymptomRecord = { id: string; name: string; severity: number | null; note: string | null; startedAt: string; endedAt: string | null };

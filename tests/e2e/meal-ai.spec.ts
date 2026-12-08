@@ -69,6 +69,7 @@ test("reviews and edits an AI draft before saving, with separate manual entry", 
   await expect(guidance).toHaveValue("Sintetički Gemini limit");
 
   await guidance.fill("Slani ručak");
+  await modal.getByLabel("Tip obroka").selectOption("drink");
   for (const width of isMobile ? [360, 390] : [768, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     const overflowing = await modal.evaluate(element => element.scrollWidth > element.clientWidth);
@@ -90,7 +91,8 @@ test("reviews and edits an AI draft before saving, with separate manual entry", 
 
   const finalName = `Ručak iz nacrta ${randomUUID().slice(0, 8)}`;
   await name.fill(finalName);
-  await modal.getByLabel("Tip obroka").selectOption("dinner");
+  await expect(modal.getByLabel("Tip obroka")).toHaveValue("drink");
+  await modal.getByLabel("Tip obroka").selectOption("sweet");
   await modal.getByLabel("Datum i vreme").fill("2026-12-08T19:05");
   await modal.getByRole("button", { name: "Ukloni Jogurt" }).click();
   await note.fill("Izmenjena priprema krompira.");
@@ -102,8 +104,9 @@ test("reviews and edits an AI draft before saving, with separate manual entry", 
   const savedEntry = page.getByRole(isMobile ? "article" : "row").filter({ has: savedMeal });
   await expect(savedEntry.getByText("Izmenjena priprema krompira.", { exact: true })).toBeVisible();
   await expect(savedEntry.getByText("Krompir", { exact: true })).toBeVisible();
-  await expect(savedEntry.getByText("Večera", { exact: true })).toBeVisible();
+  await expect(savedEntry.getByText("Slatko", { exact: true })).toBeVisible();
   await page.reload();
+  await page.getByRole("button", { name: "Svi datumi" }).click();
   await expect(savedMeal).toBeVisible();
 
   await ai.click();

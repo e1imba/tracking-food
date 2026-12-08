@@ -22,7 +22,7 @@ test("local time follows automatic type, manual choice persists, new form resets
   await open(page);
   const time = page.getByLabel("Datum i vreme", { exact: true });
   const type = page.getByLabel("Tip obroka", { exact: true });
-  await expect(type.locator("option")).toHaveText(["Doručak", "Ručak", "Večera", "Užina", "Ostalo"]);
+  await expect(type.locator("option")).toHaveText(["Doručak", "Ručak", "Večera", "Užina", "Ostalo", "Piće", "Slatko"]);
   for (const [clock, expected] of [["00:00", "other"], ["03:59", "other"], ["04:00", "breakfast"], ["11:59", "breakfast"], ["12:00", "lunch"], ["16:59", "lunch"], ["17:00", "dinner"], ["23:59", "dinner"]]) {
     await time.fill(`2026-01-10T${clock}`);
     await expect(type).toHaveValue(expected);
@@ -33,6 +33,7 @@ test("local time follows automatic type, manual choice persists, new form resets
   await page.getByLabel("Naziv obroka").fill("Ručni tip");
   await save(page);
   await page.reload();
+  await page.getByRole("button", { name: "Svi datumi" }).click();
   await expect(page.locator(".mobile-history article:visible, .desktop-history tbody tr:visible")).toContainText("Užina");
   await open(page);
   await time.fill("2026-01-10T12:00");
@@ -142,6 +143,7 @@ test("deduplicated prefix selects latest eaten foods, replaces tags, keeps other
   await page.unroute("**/meals");
   await save(page);
   await page.reload();
+  await page.getByRole("button", { name: "Svi datumi" }).click();
   const rows = page.locator(".mobile-history article:visible, .desktop-history tbody tr:visible");
   await expect(rows.filter({ hasText: "Sendvič novi" })).toContainText("Pavlaka");
   await expect(rows.filter({ hasText: "Sendvič novi" })).toContainText("Salata");
@@ -221,6 +223,7 @@ test("touch adds new and existing foods with the mobile dialog shortened", async
   await submit.tap();
   await expect(dialog).toHaveCount(0);
   await page.reload();
+  await page.getByRole("button", { name: "Svi datumi" }).click();
   const meal = page.locator(".mobile-history article").filter({ hasText: "Obrok sa hlebom" });
   await expect(meal).toContainText("Beli hleb, Beli hleb integralni");
 });

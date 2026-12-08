@@ -6,7 +6,6 @@ export default async function SymptomsPage() {
   await requireUser();
   const history = await readSymptoms();
   return <>
-    <header className="page-heading"><p className="eyebrow">Vaš lični dnevnik</p><h1>Simptomi</h1><p>Pregled simptoma u vašem privatnom dnevniku.</p></header>
     <SymptomEntry history={history} />
   </>;
 }

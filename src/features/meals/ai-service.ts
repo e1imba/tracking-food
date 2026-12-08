@@ -41,7 +41,7 @@ const blockedFinishReasons = new Set([
   FinishReason.PROHIBITED_CONTENT, FinishReason.SPII,
 ]);
 
-const prompt = `Predloži jedan smislen obrok na srpskom (latinica) za dati tip i lokalno vreme.
+const prompt = `Predloži jedan smislen obrok na srpskom (latinica) za dati tip i lokalno vreme. Za Piće predloži napitak, a za Slatko slatki obrok ili poslasticu.
 Korisnik je izabrao polazne namirnice. Izostavi one koje se ne slažu i dodaj glavne sastojke samo iz dostavljenog kataloga. Ne pretpostavljaj da je ceo katalog dostupan kod kuće.
 Koristi samo tačne ID-jeve iz kataloga. Navedi svaki glavni sastojak iz pripreme u foodIds i u pripremi koristi samo te sastojke.
 So, mast, ulje, šećer, Vegeta i biber idu samo u napomenu po potrebi. Primeni smernice ishrane i na njih.

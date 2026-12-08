@@ -30,7 +30,7 @@ export const MealHistory = memo(function MealHistory({ history, rulesByFood, onE
   onEdit: (meal: MealRecord) => void;
 }) {
   const local = useSyncExternalStore(subscribe, () => true, () => false);
-  if (!history.length) return <div className="empty-history"><span aria-hidden="true" className="empty-mark">＋</span><h2>Vaš dnevnik počinje prvim obrokom</h2><p>Još nema sačuvanih obroka.</p><p>Dodirnite dugme za dodavanje obroka.</p></div>;
+  if (!history.length) return <div className="empty-history"><h2>Vaš dnevnik počinje prvim obrokom</h2><p>Još nema sačuvanih obroka.</p><p>Dodirnite dugme za dodavanje obroka.</p></div>;
   const clock = local ? localHourClock() : null;
   const dateFormat = local ? new Intl.DateTimeFormat("sr-Latn", { dateStyle: "full" }) : null;
   const timeFormat = local ? new Intl.DateTimeFormat("sr-Latn", { timeStyle: "short" }) : null;

@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
+import { JournalDates, matchesDay, savedEntryMessage, useJournalDay } from "../../components/journal-dates";
 import { JournalEntryEditor } from "../../components/journal-entry-dialog";
 import type { ScoringRules } from "../foods/scoring";
 import type { MealSuggestion } from "./suggestions";
 import { MealForm } from "./meal-form";
 import { MealHistory } from "./meal-history";
-import type { MealRecord } from "./meal-types";
+import { MEAL_TYPES, type MealRecord } from "./meal-types";
 
 export function MealEntry({ catalog, suggestions, history, rulesByFood, ai }: {
   catalog: { id: string; name: string }[];
@@ -14,17 +16,33 @@ export function MealEntry({ catalog, suggestions, history, rulesByFood, ai }: {
   rulesByFood: Record<string, ScoringRules>;
   ai: { dietEnabled: boolean } | null;
 }) {
-  return <JournalEntryEditor<MealRecord>
-    addButton={<button className="add-meal" aria-label="Dodaj obrok"><span aria-hidden="true" className="text-2xl">＋</span><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M5 3v6m3-6v6m-6-6v6c0 3 6 3 6 0M5 12v9M17 3c-3 3-4 7-3 10h4M18 3v18" /></svg><span role="tooltip" className="add-tooltip">Dodaj obrok</span></button>}
+  const dates = useJournalDay();
+  const [type, setType] = useState("all");
+  const matchesType = (mealType: string | null) => type === "all" || type === (mealType ?? "legacy");
+  const visible = dates.day ? history.filter(meal => matchesDay(meal.occurredAt, dates.day) && matchesType(meal.mealType)) : [];
+  return <JournalEntryEditor<MealRecord> title="Obroci" addLabel="Dodaj obrok"
     alternateAdd={ai ? {
       label: "AI predlog obroka",
-      icon: <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M10 2c0 5-3 8-8 8 5 0 8 3 8 8 0-5 3-8 8-8-5 0-8-3-8-8ZM18 15v6m-3-3h6M20 2v4m-2-2h4" />
-      </svg>,
       renderForm: () => <MealForm aiMode dietEnabled={ai.dietEnabled} entry={null} catalog={catalog} suggestions={suggestions} />,
     } : undefined}
-    renderHistory={onEdit => <MealHistory history={history} rulesByFood={rulesByFood} onEdit={onEdit} />}
+    afterSave={(message, instant, values) => savedEntryMessage(message, instant, dates.selection,
+      values.kind === "meal" && matchesType(values.mealType), dates.select)}
+    renderHistory={onEdit => <>
+      <JournalDates {...dates} />
+      <div className="history-filters" role="group" aria-label="Filteri obroka">
+        <label className="field">Tip u istoriji
+          <select className="control" value={type} onChange={event => setType(event.target.value)}>
+            <option value="all">Svi tipovi</option>
+            {Object.entries(MEAL_TYPES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            <option value="legacy">Bez tipa</option>
+          </select>
+        </label>
+        {type !== "all" && <button type="button" className="secondary" onClick={() => setType("all")}>Resetuj filtere</button>}
+      </div>
+      {dates.day && (history.length && !visible.length
+        ? <div className="empty-history"><h2>Nema obroka za ovaj izbor</h2><p>Izaberite drugi datum ili promenite filter.</p></div>
+        : <MealHistory history={visible} rulesByFood={rulesByFood} onEdit={onEdit} />)}
+    </>}
     renderForm={entry => <MealForm entry={entry} catalog={catalog} suggestions={suggestions} />}
   />;
 }

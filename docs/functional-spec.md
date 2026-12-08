@@ -1,6 +1,6 @@
 # Tracking Food — Funkcionalna dokumentacija
 
-Funkcionalna dokumentacija · Verzija 0.14 · 08.12.2026.
+Funkcionalna dokumentacija · Verzija 0.15 · 08.12.2026.
 
 Tracking Food je radni naziv ličnog dnevnika ishrane i simptoma. Svaki korisnik pristupa svom privatnom dnevniku preko Google naloga. Služi za brz unos sa telefona, pregled istorije i kasniju pripremu izveštaja za razgovor sa lekarom.
 
@@ -19,7 +19,7 @@ Tracking Food je radni naziv ličnog dnevnika ishrane i simptoma. Svaki korisnik
 
 - „Izmeni“ na redu obroka otvara isti formular sa sačuvanim nazivom, tipom, vremenom, namirnicama i napomenom. Moguće je dodati novu namirnicu u katalog tokom izmene. Sačuvane namirnice zadržavaju istorijske nazive dok su povezane sa obrokom. Izmena vremena zadržava postojeći tip dok korisnik izričito ne izabere drugi. Stari obrok može ostati bez tipa. Čuvanje zatvara formu i osvežava redosled i ocenu. Na grešci forma zadržava unete vrednosti, a zatvaranje izmenjene forme traži potvrdu. Neizmenjeno polje vremena čuva originalni trenutak, uključujući sekunde i ponovljeni sat pri povratku na zimsko računanje.
 
-- Unos se otvara plutajućim dugmetom sa „+“ i ikonicom pribora za jelo, pristupačnog naziva „Dodaj obrok“. Na telefonu unos obroka ispunjava vidljivi ekran i ima akcije za zatvaranje i čuvanje u zaglavlju. Na desktopu se otvara centrirani modal. Telo formulara skroluje, a fokusirano polje ostaje dostupno kad se otvori tastatura. Namirnice se biraju iz predloga ili dodaju dugmetom + desno u polju. Tačno podudaranje bira se iz predloga, dok se nova namirnica odmah prikazuje kao uklonjiva oznaka, uz fokus za sledeći unos. Ako je namirnica već dodata, prikazuje se poruka i sprečava duplikat. Uspeh zatvara panel, osvežava pregled i prikazuje potvrdu; greška čuva unos. Zatvaranje popunjene forme traži potvrdu odbacivanja.
+- Unos se otvara preko „Dodaj obrok“ u zaglavlju na desktopu ili preko odvojenog „+“ pored donje navigacije na telefonu i tabletu. Na telefonu unos obroka ispunjava vidljivi ekran i ima akcije za zatvaranje i čuvanje u zaglavlju. Na desktopu se otvara centrirani modal. Telo formulara skroluje, a fokusirano polje ostaje dostupno kad se otvori tastatura. Namirnice se biraju iz predloga ili dodaju dugmetom + desno u polju. Tačno podudaranje bira se iz predloga, dok se nova namirnica odmah prikazuje kao uklonjiva oznaka, uz fokus za sledeći unos. Ako je namirnica već dodata, prikazuje se poruka i sprečava duplikat. Uspeh zatvara panel, osvežava pregled i prikazuje potvrdu; greška čuva unos. Zatvaranje popunjene forme traži potvrdu odbacivanja.
 
 - Formular sadrži naziv u slobodnom tekstu, tip obroka, višestruki izbor namirnica, opcionu višerednu Napomenu i datum i vreme. Podrazumevano vreme je sada, uz mogućnost retroaktivnog unosa. Nova namirnica može da se doda u katalog tokom unosa.
 
@@ -27,7 +27,7 @@ Tracking Food je radni naziv ličnog dnevnika ishrane i simptoma. Svaki korisnik
 
 - Samo eksplicitni izbor predloga zamenjuje namirnice skupom poslednjeg pojedenog istoimenog obroka (vreme obroka, pa vreme kreiranja i ID silazno), uključujući prazan skup. Tip, vreme i napomena se ne kopiraju. Korisnik može da promeni tagove; prethodni obroci ostaju nepromenjeni. Samo kucanje ili naknadna izmena naziva ne menja namirnice.
 
-- Tačno pet fiksnih tipova: Doručak, Ručak, Večera, Užina i Ostalo. Lokalno polje „Datum i vreme“ automatski predlaže Doručak od 04:00 do 11:59, Ručak od 12:00 do 16:59, Večeru od 17:00 do 23:59 i Ostalo od 00:00 do 03:59. Užina se bira ručno. Promena vremena prati predlog dok korisnik ručno ne izabere tip; zatim se njegov izbor zadržava. Svaka nova forma resetuje taj režim. Inicijalni predlog nije izmena, ručni izbor i promena vremena jesu. Novi obroci obavezno čuvaju tip; stari ostaju bez tipa i prikazuju „—“.
+- Sedam fiksnih tipova: Doručak, Ručak, Večera, Užina, Ostalo, Piće i Slatko. Lokalno polje „Datum i vreme“ automatski predlaže Doručak od 04:00 do 11:59, Ručak od 12:00 do 16:59, Večeru od 17:00 do 23:59 i Ostalo od 00:00 do 03:59. Užina, Piće i Slatko biraju se ručno. Promena vremena prati predlog dok korisnik ručno ne izabere tip; zatim se njegov izbor zadržava. Svaka nova forma resetuje taj režim. Inicijalni predlog nije izmena, ručni izbor i promena vremena jesu. Novi obroci obavezno čuvaju tip; stari ostaju bez tipa i prikazuju „—“.
 
 - Dropdown-i rade tastaturom: strelice menjaju aktivni predlog, Enter bira bez slanja forme, Escape prvo zatvara otvoreni dropdown. Izabrane namirnice se ne nude ponovo. Katalog zadržava contains pretragu.
 
@@ -41,16 +41,22 @@ Tracking Food je radni naziv ličnog dnevnika ishrane i simptoma. Svaki korisnik
 
 ### AI predlog obroka (#31)
 
-- Za nalog sa uključenim pilotom, ikonica „AI predlog obroka“ je uz „Dodaj obrok“ na telefonu i desktopu. Otvara isti modal u AI režimu. Korisnik bira 1–20 polaznih namirnica iz kataloga, tip i lokalno vreme i može da doda smernicu do 300 znakova.
+- Za nalog sa uključenim pilotom, ikonica „AI predlog obroka“ je uz profil na telefonu i uz „Dodaj obrok“ na desktopu. Otvara isti modal u AI režimu. Korisnik bira 1–20 polaznih namirnica iz kataloga, tip i lokalno vreme i može da doda smernicu do 300 znakova.
 - Dijeta je početno isključena. Kada okruženje dozvoljava slanje plana, korisnik prvo vidi ceo tekst i tek tada može da potvrdi slanje Google-u. U sintetičkom okruženju koristi se testni plan. Stvarni plan zahteva konfigurisan Gemini Paid Services režim sa posebno uključenim slanjem plana. Predlog radi i bez sačuvanog plana i kad je slanje plana isključeno. Izmenjen plan zahteva ponovni pregled.
 - Predlog popunjava naziv, konačne namirnice i napomenu sa pripremom u 2–3 rečenice. AI može izostaviti izabrane namirnice i dodati druge iz kataloga. So, mast, ulje, šećer, Vegeta i biber se po potrebi navode u napomeni, uz primenu uključenih smernica ishrane. Korisnik pregleda i menja polja i čuva obrok postojećom akcijom „Sačuvaj“.
 - Uspešan predlog briše prvobitnu AI smernicu. Greška, istek vremena ili odgovor kojim AI traži pojašnjenje ili odbija predlog zadržava unos. Dok zahtev traje nema ponovnog slanja. Ako se unos promeni tokom zahteva, odgovor se odbacuje i korisnik može zatražiti novi predlog.
 - Pilot ima do 10 zahteva po UTC danu. Predlog može pomoći pri sastavljanju obroka, a usklađenost sa dijetom procenjuje korisnik.
 
+## Datumi i filteri dnevnika
+
+- Istorije Obroka i Simptoma prikazuju današnji lokalni dan pri otvaranju. Sedmodnevni pregled počinje ponedeljkom. Listanje nedelja pomera traku datuma, a klik na dan ili izbor iz kalendara menja istoriju. „Danas“ vraća tekući dan, a „Svi datumi“ otvara kompletnu hronologiju.
+- Obroci se filtriraju po tipu, uključujući „Bez tipa“. Simptomi se filtriraju po nazivu i statusu prema sačuvanom završetku. Datumi i filteri rade zajedno. „Resetuj filtere“ zadržava izabrani datum.
+- Novi unos počinje sa trenutnim lokalnim vremenom. Posle čuvanja lista ostaje u odabranom prikazu ili prelazi na dan sačuvanog unosa. Ako filter i dalje skriva sačuvani unos, potvrda to navodi.
+
 ## Namirnice
 
 - Zaštićena stranica `/foods` ima tabove „Sve namirnice“ i „Grupe“. Katalog prikazuje sve namirnice prijavljenog korisnika, uključujući neocenjene, uz pretragu po nazivu i filtere po oceni i grupi. Unos direktno u katalogu, unos obroka i uređivanje grupe koriste isti katalog. Isti naziv posle postojeće normalizacije koristi postojeću namirnicu.
-- Grupa ima naziv, opcioni opis do 200 znakova, obaveznu osnovnu ocenu 1–5 i opcione vremenske ocene 1–5. U grupu se mogu pretraživanjem dodati postojeće namirnice ili upisati nove. Plutajuća akcija dodavanja prati aktivni tab. Uređivanje koristi isti mobilni dijalog kao Obroci, sa akcijom čuvanja u zaglavlju.
+- Grupa ima naziv, opcioni opis do 200 znakova, obaveznu osnovnu ocenu 1–5 i opcione vremenske ocene 1–5. U grupu se mogu pretraživanjem dodati postojeće namirnice ili upisati nove. Akcija dodavanja prati aktivni tab. Uređivanje koristi isti mobilni dijalog kao Obroci, sa akcijom čuvanja u zaglavlju.
 - Jedna namirnica ima najviše jednu grupu. Dodavanje u drugu grupu premešta namirnicu. Članovi preuzimaju osnovnu ocenu i vremenska pravila grupe, a samostalna pravila se uklanjaju kad se dodela sačuva. Ako korisnik pre čuvanja vrati izbor na „Bez grupe“, vraćaju se samostalna pravila iz nacrta. Izvan grupe korisnik može da postavi samostalnu osnovnu ocenu, vremenske ocene ili ostavi namirnicu neocenjenu. Po uklanjanju iz grupe namirnica je neocenjena dok joj korisnik ne dodeli pravila.
 - Posle čuvanja izmene fokus se vraća na dugme za uređivanje ili na „Prikaži“ ako namirnica više ne odgovara filteru.
 - Vremenski intervali koriste lokalne cele sate. Početak je uključen, kraj isključen, a kraj pre početka označava prelaz preko ponoći. Intervali istog pravila imaju različite početak i kraj i ne mogu da se preklapaju. Za nepokriveno vreme koristi se osnovna ocena ako postoji.
@@ -59,7 +65,7 @@ Tracking Food je radni naziv ličnog dnevnika ishrane i simptoma. Svaki korisnik
 ## Simptomi
 
 - Issue #18 isporučuje zaštićenu stranicu `/symptoms`, dodavanje i privatnu istoriju, najnoviji početak prvi. Prikazuju se naziv, lokalni datum/vreme početka, opciona jačina i napomena, uz prazno stanje.
-- Plutajuće dugme „Dodaj simptom“ sa plusom i ikonicom pulsa otvara formu preko celog vidljivog ekrana na telefonu, sa zatvaranjem i čuvanjem u zaglavlju. Na desktopu se otvara centrirani modal sa čuvanjem u podnožju. Telo forme se skroluje, a fokusirano polje ostaje dostupno uz otvorenu tastaturu. Obavezni su naziv u slobodnom tekstu i datum/vreme početka (podrazumevano sada, ranije vreme dozvoljeno); jačina 1–10 i napomena su opcione. Uspeh zatvara unos i osvežava istoriju; greška čuva polja, a zatvaranje izmenjene forme traži potvrdu.
+- Dugme „Dodaj simptom“ otvara formu preko celog vidljivog ekrana na telefonu, sa zatvaranjem i čuvanjem u zaglavlju. Na desktopu se otvara centrirani modal sa čuvanjem u podnožju. Telo forme se skroluje, a fokusirano polje ostaje dostupno uz otvorenu tastaturu. Obavezni su naziv u slobodnom tekstu i datum/vreme početka (podrazumevano sada, ranije vreme dozvoljeno); jačina 1–10 i napomena su opcione. Uspeh zatvara unos i osvežava istoriju; greška čuva polja, a zatvaranje izmenjene forme traži potvrdu.
 - Novi simptomi imaju prazno vreme završetka i ostaju aktivni. Više aktivnih simptoma je dozvoljeno; svaki nalog vidi samo svoje unose, uključujući posle osvežavanja.
 - „Izmeni“ na redu simptoma otvara isti formular sa sačuvanim nazivom, početkom, jačinom i napomenom. Čuvanje zatvara formu i osvežava redosled po početku. Neizmenjeno polje početka čuva originalni trenutak. Greška zadržava vrednosti, a zatvaranje izmenjene forme traži potvrdu.
 - **Planirano za naredni tiket životnog ciklusa:** završavanje (sada ili ranije, od početka nadalje), brisanje, odvojeni završeni simptomi i trajanje. Predlozi naziva čekaju konkretan zahtev za ponavljani unos.
@@ -68,7 +74,8 @@ Tracking Food je radni naziv ličnog dnevnika ishrane i simptoma. Svaki korisnik
 
 - Dashboard prikazuje aktivne simptome i zajedničku hronologiju obroka, početaka i završetaka simptoma za izabrani dan ili period.
 
-- Trenutni okvir ima bočni meni od 1024 px i kompaktno zaglavlje sa levim drawer menijem na manjim ekranima. Meni prikazuje Obroke, Simptome, Namirnice, Dijetu, nalog i odjavu. Aktivna stranica je označena. Plutajuće akcije za obrok su centrirane pri dnu na telefonu i dole desno na desktopu. Nalog u pilotu ima i AI ikonicu. Simptomi imaju odgovarajuću plutajuću akciju za unos, a Dashboard dobija navigaciju u svom tiketu.
+- Ispod 1024 px meni je plutajuća donja površina sa četiri ikonice za Obroke, Simptome, Namirnice i Dijetu. Aktivna stranica je označena, a svaka ikonica ima pristupačan naziv. Odvojeni „+“ otvara formu aktivne stranice ili taba. Na Dijeti je dostupna samo navigacija. Profil, tema i odjava su u zaglavlju.
+- Desktop zadržava bočni meni sa nazivima, nalogom, temom i odjavom. Direktne akcije unosa su u zaglavlju sadržaja. Obe navigacije koriste isti translucentan materijal. Svetla, tamna i sistemska tema važe i na prijavi. Izbor se pamti u pregledaču, a prvi pristup prati sistem.
 
 - Podaci se čuvaju na serveru. Pristup je privatan, uz prijavu i kontrolu pristupa. Osnovna rezervna kopija je deo prve verzije.
 
@@ -79,19 +86,6 @@ Tracking Food je radni naziv ličnog dnevnika ishrane i simptoma. Svaki korisnik
 - Na zaštićenoj stranici „Dijeta“ (`/diet`) svaki nalog ima jedan privatan plan u polju „Smernice ishrane“. Mogu se slobodno opisati izbor i ograničenja namirnica, način pripreme i vreme obroka. Polje je prazno dok korisnik nema opis.
 - „Sačuvaj izmene“ čuva do 5000 znakova običnog teksta. Spoljašnje beline se uklanjaju, unutrašnji prelomi redova se čuvaju, a prazan unos uklanja opis. Sačuvani tekst ostaje nakon osvežavanja i ponovne prijave. Forma potvrđuje čuvanje, a pri grešci zadržava nacrt.
 - Ocena usklađenosti na listi Obroci i dalje se računa iz pravila sa stranice Namirnice (#23). Tekst dijete čuva se odvojeno od kataloga, grupa, ocena, obroka i simptoma. Služi kao opcioni kontekst za [AI predlog obroka](#ai-predlog-obroka-31). Pregled učestalosti odstupanja i PDF izveštaji pripadaju narednim fazama.
-
-### AI predlozi obroka — planirano, sledeći zaseban tiket
-
-- Korisnik bira namirnice koje želi da koristi ili trenutno ima na raspolaganju, a aplikacija koristi njegov sačuvani opis dijete kao kontekst. Tip obroka i vreme mogu biti dodatni ulaz; detalje forme dogovoriti pri razradi AI tiketa.
-- Predlog prikazuje naziv, namirnice, predložene količine i način pripreme. Uvažava konkretne smernice korisnika i ne pretpostavlja jedinstvenu dijetu na osnovu dijagnoze. Ako nema dovoljno podataka ili su ograničenja međusobno nespojiva, traži pojašnjenje ili navodi da nema odgovarajućeg predloga, umesto da ih prećutno zaobiđe.
-- Predlog nije evidentiran kao pojeden obrok dok korisnik izričito ne potvrdi unos; korisnik može da pregleda i prilagodi rezultat. AI ne menja dijetu, katalog ni postojeće ocene. Predlog nije medicinski verifikovan niti zamena za preporuke lekara.
-
-### Potencijalna komercijalna evolucija — odloženo
-
-- Više ličnih planova, naziv plana i izbor aktivne dijete kada se pojavi konkretna potreba za prebacivanjem između planova. Istorija i periodi važenja tek kada ih izveštaji zahtevaju.
-- Katalog unapred definisanih dijeta/šablona, izbor i lično prilagođavanje, uz primere obroka ili recepte za svaku dijetu, tek nakon odluke o komercijalnoj upotrebi i provere stvarnih potreba korisnika.
-- Zdravstveni profil (opciona dijagnoza, odvojena od dijete), poreklo smernica i preporuke lekara/nutricioniste tek uz opravdanu potrebu i definisanu privatnost. Za medicinske šablone zahtevati stručnu verifikaciju; izbor dijagnoze sam po sebi ne određuje bezbedan plan.
-- Ovo su mogućnosti, ne obavezan roadmap ni deo trenutne implementacije.
 
 ## Redosled razvoja i otvorene odluke
 
@@ -118,6 +112,8 @@ Vodič za razvoj je knjiga dr Milana Milanovića „Laws of Software Engineering
 - Zahtev za novu funkcionalnost prvo proceniti: potreba sada, odluka kasnije uz konkretan okidač ili funkcionalnost van obima. Prednost imaju brzina unosa, pouzdana istorija, privatnost i jednostavnost.
 
 ## Istorija izmena
+
+0.15 · 08.12.2026. — Issue #33 osvežava navigaciju i teme, dodaje datume, filtere i tipove Piće i Slatko.
 
 0.14 · 08.12.2026. — Issue #31 uvodi pilot Gemini predloga iz privatnog kataloga, opcioni plan ishrane i pregled predloga pre čuvanja.
 
