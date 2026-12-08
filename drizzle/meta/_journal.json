@@ -36,6 +36,13 @@
       "when": 1796581773902,
       "tag": "0004_diet_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796720741746,
+      "tag": "0005_meal_suggestion_usage",
+      "breakpoints": true
     }
   ]
 }

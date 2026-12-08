@@ -1,7 +1,8 @@
 {
   "git": {
     "deploymentEnabled": {
-      "feat/28-diet-plan": false
+      "feat/28-diet-plan": false,
+      "feat/31-ai-meal-suggestions": false
     }
   }
 }

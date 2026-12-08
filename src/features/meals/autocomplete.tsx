@@ -10,7 +10,7 @@ export function Autocomplete({ label, value, options, onChange, onSelect, inputP
   options: Option[];
   onChange: (value: string) => void;
   onSelect: (id: string) => void;
-  inputProps?: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> };
+  inputProps?: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement>; "data-entry-autofocus"?: boolean };
   emptyMessage?: string;
   addAction?: { label: string; onAdd: () => void };
 }) {

@@ -1,11 +1,11 @@
 # Tracking Food — Tehnička dokumentacija
 
-**Verzija 0.16 · 06.12.2026. (Europe/Belgrade)**
+**Verzija 0.16 · 08.12.2026. (Europe/Belgrade)**
 
 Predlog arhitekture i plan razvoja za MVP. Funkcionalni zahtevi su u dokumentu „Funkcionalna dokumentacija“ (u repozitorijumu `docs/functional-spec.md`).
 
 ## 1. Cilj i granice
-Mobile-first responzivna web aplikacija za evidenciju obroka, namirnica i simptoma. Svaki Google nalog može da pristupi svom privatnom dnevniku; nema aplikacione liste dozvoljenih naloga. Brz unos, pregled i retroaktivne izmene su prioritet. Bez mikroservisa, posebnog REST API-ja, AI analize, kalorija ili nativne mobilne aplikacije u MVP-u.
+Mobile-first responzivna web aplikacija za evidenciju obroka, namirnica i simptoma. Svaki Google nalog može da pristupi svom privatnom dnevniku. Brz unos, pregled i retroaktivne izmene su prioritet. AI u MVP-u služi za pilot predloga obroka (#31). Mikroservisi, poseban REST API, kalorije i nativna mobilna aplikacija su van obima.
 
 ## 2. Tehnološke odluke
 | Sloj | Tehnologija | Odluka |
@@ -67,6 +67,8 @@ Migracija `0003_food_catalog.sql` aditivno uvodi grupu, nullable kolone, podrazu
 
 **diet_plans** (#28) ima UUID `id` sa podrazumevanom vrednošću, obavezan i jedinstven `user_id` (FK na `users.id`), obavezan `description` (`text`) i `created_at` i `updated_at` (`timestamptz`, podrazumevano `now()`). Migracija `0004_diet_plans.sql` dodaje samo novu tabelu i njena ograničenja. [ADR-004](decisions/004-diet-plan.md)
 
+**meal_suggestion_usage** (#31) ima jedan red po vlasniku (`user_id`, PK i FK na `users.id`), UTC dan kvote (`usage_day`, `date`) i pozitivan `request_count`. Aditivna migracija `0005_meal_suggestion_usage.sql` dodaje ovu tabelu. Atomski upsert rezerviše zahtev i primenjuje dnevni limit kroz sve instance. Sledećeg UTC dana upsert upisuje novi dan i počinje od 1.
+
 Indeksi: `meals(user_id, occurred_at DESC)`, `symptoms(user_id, started_at DESC)`, `foods(user_id, normalized_name)`. Vlasništvo se proverava i za povezane namirnice. Brisanje obroka briše samo njegove veze, ne katalog namirnica. Brisanje namirnica iz kataloga mora čuvati integritet istorije; za MVP ne nuditi globalno brisanje korišćene namirnice.
 
 ## 5. Funkcionalni tokovi
@@ -86,7 +88,11 @@ Izmenjena polja upisuju se direktno po ID-ju i vlasniku. Ako se menjaju namirnic
 
 **Dashboard**: agregirana hronološka lista obroka i početaka/završetaka simptoma za izabrani period; bez zaključivanja da je obrok izazvao simptom.
 
-**Dijeta (#28)**. Stranica `/diet` i Server Action proveravaju sesiju preko `requireUser()`. Server-only servis dobija vlasnika iz `requireOwner()` i čita samo opis po jedinstvenom `user_id`, bez upita za katalog ili istoriju i bez deljenog keša. Zod ograničava tekst na 5000 znakova pre uklanjanja spoljašnjih belina. Unutrašnji prelomi se čuvaju kao LF. Neprazan opis se čuva atomskim upsertom po vlasniku. Pri izmeni se čuvaju ID i `created_at`, a `updated_at` se menja samo ako se opis razlikuje. Prazan opis briše red vlasnika ako postoji. Posle promene akcija poziva `revalidatePath("/diet")`. Greška ostavlja nacrt u formi i ne izlaže sadržaj ili podatke o bazi. Plan je odvojen od podataka dnevnika i obračuna ocene. AI predlozi pripadaju zasebnom tiketu.
+**Dijeta (#28)**. Stranica `/diet` i Server Action proveravaju sesiju preko `requireUser()`. Server-only servis dobija vlasnika iz `requireOwner()` i čita samo opis po jedinstvenom `user_id`, bez upita za katalog ili istoriju i bez deljenog keša. Zod ograničava tekst na 5000 znakova pre uklanjanja spoljašnjih belina. Unutrašnji prelomi se čuvaju kao LF. Neprazan opis se čuva atomskim upsertom po vlasniku. Pri izmeni se čuvaju ID i `created_at`, a `updated_at` se menja samo ako se opis razlikuje. Prazan opis briše red vlasnika ako postoji. Posle promene akcija poziva `revalidatePath("/diet")`. Greška ostavlja nacrt u formi i ne izlaže sadržaj ili podatke o bazi. Plan je odvojen od podataka dnevnika i obračuna ocene.
+
+**AI predlog obroka (#31)**. `/meals` prikazuje AI dugme verifikovanom Google subject-u iz `AI_MEALS_PILOT_GOOGLE_SUB` kada su podešeni `GEMINI_API_KEY` i `AI_MEALS_GEMINI_MODE`. Akcije nezavisno proveravaju sesiju i pilot. Servis koristi `requireOwner()` i čita samo vlasnikove ID-jeve i nazive namirnica. Režim `synthetic` služi za izolovano okruženje sa sintetičkim podacima. Režimi `paid` i `paid-with-diet` zahtevaju ključ projekta sa aktivnim Cloud Billing-om. Samo `synthetic` i `paid-with-diet` dopuštaju čitanje plana za pregled i slanje. Pri generisanju servis dodatno proverava da je korisnik uključio plan i poredi SHA-256 otisak opisa sa prikazanom verzijom. Zatim rezerviše jedan od 10 zahteva po UTC danu.
+
+Zvanični `@google/genai` šalje jedan `models.generateContent` zahtev Gemini Developer API-ju sa JSON šemom, bez retry-a, do 600 izlaznih tokena i sa rokom od 10 s. Podrazumevani model je `gemini-3.1-flash-lite`, uz opcioni `GEMINI_MODEL`. Kontekst čine katalog, izbor, tip, lokalno vreme, opciona smernica i odobreni plan. Model može vratiti predlog, pitanje ili odbijanje. Servis obrađuje blokadu, nepotpun odgovor i Gemini `429`, a Zod i servis proveravaju oblik, dužinu, broj rečenica i svaki vraćeni ID. Sadržaj pripreme ostaje slobodan tekst za korisnički pregled. Aplikacija izbegava logovanje sadržaja zahteva i odgovora. Jedini upis pri generisanju je brojač kvote. Klijent odbacuje odgovor ako se nacrt izmenio, a potvrđen obrok upisuje postojeći `createMeal`. [ADR-005](decisions/005-ai-meal-suggestions.md)
 
 ## 6. Autentifikacija, privatnost i bezbednost
 - Google OIDC preko Auth.js v5 (`next-auth@5.0.0-beta.32`), kompatibilan sa Next.js 16 i React 19, uz asinhrone `headers()`/`cookies()` API-je. Svaki uspešno autentifikovan Google nalog je prihvaćen; prvi i ponovljeni pristup koriste isti tok bez registracionog formulara ili lozinke. Google traži samo `openid email profile`, uz `prompt=select_account`.
@@ -120,7 +126,7 @@ Unos koristi minimalni shadcn-style Dialog zasnovan na Radix UI (`@radix-ui/reac
 Hosting je zamenljiv (Vercel ili drugi Next.js kompatibilan hosting). PostgreSQL može biti managed servis. Konfigurisati odvojena dev i production okruženja, konekcioni pooling ako hosting koristi serverless runtime, kontrolisane migracije, nadzor grešaka bez osetljivih payload-a i budžetska upozorenja. Besplatan hosting nije arhitektonski zahtev.
 
 ## 10. Van obima i moguća evolucija
-- PDF izveštaji, analitika, ponderisanje količinama, istorijske verzije pravila ishrane i AI su kasnije faze.
+- PDF izveštaji, analitika, ponderisanje količinama i istorijske verzije pravila ishrane su kasnije faze.
 - Mobilna aplikacija (React Native/Expo) **nije planirana za MVP** i možda nikada neće biti napravljena. Ne uvoditi REST API samo zbog hipotetičkog mobilnog klijenta. Ako se pojavi potreba, postojeće servise izložiti kroz API ili preispitati arhitekturu; prepisivanje je prihvatljivo.
 - Bez CQRS, event bus-a, mikroservisa i zasebnog NestJS/.NET backend-a u prvoj verziji.
 
@@ -236,7 +242,7 @@ Početna faza je završena kada privatan repo ima obe specifikacije i starter ki
 | Hosting i backup/restore | Pre čuvanja stvarnih podataka | Ne biramo infrastrukturu prema hipotetičkom velikom opterećenju |
 | Pravilo za istoimene obroke | Tokom implementacije autocomplete-a; testirati na stvarnim primerima | Ne pravimo sistem šablona/recepata |
 | API za mobilni klijent | Tek kada postoji konkretan drugi klijent | Ne izlažemo REST API za moguću buduću aplikaciju |
-| PWA, AI i izveštaji | Nakon korišćenja osnovnih funkcija i jasnog zahteva | Ne uvodimo njihove zavisnosti u MVP |
+| PWA, izveštaji i širenje AI pilota | Nakon korišćenja osnovnih funkcija i jasnog zahteva | MVP koristi AI samo za predloge obroka iz #31 |
 | Novo arhitektonsko izdvajanje | Kada merljiv problem u održavanju, testiranju ili performansama opravda promenu | Ne uvodimo mikroservise radi predviđene skale |
 
 ### 13.3 Mini-protokol za sledeće zahteve i Codex
@@ -246,7 +252,7 @@ Pre svake značajne izmene: (1) definisati korisnički problem i kriterijum uspe
 
 ## Istorija izmena
 
-- **0.16 · 06.12.2026.** — Granice buduće AI integracije, privatnost i okidači za evoluciju modela dijeta.
+- **0.16 · 08.12.2026.** — Issue #31 dodaje vlasnički pilot Gemini predloga, serverske režime za slanje plana i atomsku dnevnu kvotu.
 
 - **0.15 · 06.12.2026.** — Issue #28 dodaje privatne planove ishrane, aditivnu migraciju i zaštićenu stranicu Dijeta.
 

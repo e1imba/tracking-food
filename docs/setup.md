@@ -110,3 +110,43 @@ Playwright pokriva desktop i mobilni Chromium, kao i postojeći pregled na
 [1440 px](screenshots/issue-16-form-1440.png) snimke autocomplete forme.
 Fizički telefon, prava softverska tastatura i safe area u Safari/Chrome ostaju
 ručna provera; browser emulacija nije zamena za njih.
+
+## Pilot AI predloga obroka (issue #31)
+
+Pored postojećih `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`,
+`AUTH_URL` i `DATABASE_URL`, pilot traži sledeće serverske varijable.
+
+| Varijabla | Vrednost |
+|---|---|
+| `AI_MEALS_PILOT_GOOGLE_SUB` | `users.google_sub` vlasnikovog Google naloga. Red se kreira kada se posle prijave otvori privatni dnevnik. |
+| `GEMINI_API_KEY` | Serverski API ključ preuzet iz Google AI Studio → API Keys. |
+| `AI_MEALS_GEMINI_MODE` | `synthetic` za izolovanu bazu sa sintetičkim katalogom, smernicama i planom. `paid` za stvarne podatke bez slanja plana. `paid-with-diet` dodatno nudi pregled i potvrdu slanja stvarnog plana. Oba plaćena režima zahtevaju ključ projekta sa aktivnim Cloud Billing-om. |
+| `GEMINI_MODEL` | Opciono. Podrazumevano `gemini-3.1-flash-lite`. Drugi model mora da podržava strukturisani JSON izlaz. |
+
+**Lokalno.** Na Node.js 24 kopirati `.env.example` u `.env.local` i popuniti
+varijable. `AUTH_URL=http://localhost:3000` i Google callback
+`http://localhost:3000/api/auth/callback/google` odgovaraju lokalnom pokretanju.
+Pokrenuti razvojni PostgreSQL i iz root-a repozitorijuma izvršiti:
+
+```bash
+npm ci
+node --env-file=.env.local ./node_modules/drizzle-kit/bin.cjs migrate
+npm run dev
+```
+
+**Vercel.** U projektu otvoriti **Settings → Environment Variables** i
+dodati `GEMINI_API_KEY` kao **Sensitive** uz ostale varijable pilota. Za besplatni
+Preview izabrati režim `synthetic` i razvojnu bazu sa isključivo sintetičkim podacima.
+Za Production sa stvarnim ličnim podacima koristiti odvojeni ključ Gemini projekta
+sa aktivnim Cloud Billing-om i odgovarajući plaćeni režim. Vercel primenjuje promene
+varijabli od narednog deploymenta. Registrovati OAuth callback na stabilnom hostu
+aplikacije. `AUTH_URL` je osnovni
+URL te instalacije, a Google OAuth callback je isti URL sa
+`/api/auth/callback/google`. Za serverless runtime koristiti pooled
+`DATABASE_URL`. Pre prvog korišćenja pilota primeniti Drizzle migracije na
+odgovarajuću bazu, preko direktne konekcije iz odobrenog okruženja.
+
+Pre aktivacije potvrditi da ključ ima pristup izabranom modelu. Za Gemini Free Tier
+koristiti isključivo sintetičke podatke, uključujući slobodno unete smernice.
+Podešen režim beleži izbor okruženja. Status Cloud Billing-a proverava se u projektu
+koji je izdao ključ. [Google AI Studio → API Keys](https://aistudio.google.com/api-keys) · [Gemini API uslovi](https://ai.google.dev/gemini-api/terms)

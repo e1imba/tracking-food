@@ -5,7 +5,10 @@ import { getDb } from "../../lib/db";
 import { dietPlans } from "../../lib/db/schema";
 
 export async function readDietDescription() {
-  const userId = await requireOwner();
+  return readDietDescriptionForOwner(await requireOwner());
+}
+
+export async function readDietDescriptionForOwner(userId: string) {
   const [plan] = await getDb().select({ description: dietPlans.description })
     .from(dietPlans).where(eq(dietPlans.userId, userId));
   return plan?.description ?? "";
