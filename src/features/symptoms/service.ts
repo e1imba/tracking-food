@@ -8,10 +8,10 @@ import { symptomInputSchema, symptomUpdateSchema } from "./schema";
 export async function readSymptoms() {
   const userId = await requireOwner();
   const rows = await getDb().select({ id: symptoms.id, name: symptoms.name,
-    startedAt: symptoms.startedAt, severity: symptoms.severity, note: symptoms.note,
+    startedAt: symptoms.startedAt, endedAt: symptoms.endedAt, severity: symptoms.severity, note: symptoms.note,
   }).from(symptoms).where(eq(symptoms.userId, userId))
     .orderBy(desc(symptoms.startedAt), desc(symptoms.createdAt), desc(symptoms.id));
-  return rows.map(row => ({ ...row, startedAt: row.startedAt.toISOString() }));
+  return rows.map(row => ({ ...row, startedAt: row.startedAt.toISOString(), endedAt: row.endedAt?.toISOString() ?? null }));
 }
 
 export async function saveSymptom(input: unknown) {

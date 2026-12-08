@@ -10,17 +10,14 @@ test.beforeEach(async ({ context }) => {
     token: { sub: `synthetic-symptoms-${randomUUID()}`, email: "dnevnik@example.test" } }), url: AUTH_TEST_ORIGIN }]);
 });
 
-test("drawer, modal focus, Escape, discard and failed save retain input", async ({ page }) => {
+test("floating navigation, modal focus, Escape, discard and failed save retain input", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page).toHaveURL("/meals");
-  const menu = page.getByRole("button", { name: "Otvori meni" });
-  await menu.click();
-  await expect(page.getByRole("dialog", { name: "Navigacija" })).toBeVisible();
-  await expect(page.getByRole("dialog").getByRole("link", { name: "Obroci" })).toHaveAttribute("aria-current", "page");
-  await page.keyboard.press("Escape");
-  await expect(menu).toBeFocused();
   await page.goto("/symptoms");
+  const navigation = page.getByRole("navigation", { name: "Glavna navigacija" });
+  await expect(navigation.getByRole("link")).toHaveCount(4);
+  await expect(navigation.getByRole("link", { name: "Simptomi" })).toHaveAttribute("aria-current", "page");
   await openEntry(page);
   const name = page.getByLabel("Naziv simptoma");
   await expect(page.getByRole("heading", { name: "Novi simptom" })).toBeFocused();
@@ -73,27 +70,29 @@ for (const width of [360, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.getByRole("button", { name: "Sačuvaj simptom" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page.getByRole("status")).toHaveText("Simptom je sačuvan.");
+    await expect(page.getByRole("status")).toContainText("Simptom je sačuvan.");
     await page.reload();
-    const navigation = width >= 1024 ? page.locator(".desktop-sidebar") : page.getByRole("dialog", { name: "Navigacija" });
-    if (width < 1024) await page.getByRole("button", { name: "Otvori meni" }).click();
+    const navigation = page.getByRole("navigation", { name: "Glavna navigacija" });
     await expect(navigation.getByRole("link", { name: "Simptomi", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(navigation.getByRole("link", { name: "Obroci", exact: true })).not.toHaveAttribute("aria-current");
-    if (width < 1024) await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Svi datumi" }).click();
     const overview = page.locator(width >= 1024 ? ".desktop-history" : ".mobile-history");
     await expect(overview).toContainText("7/10");
     await expect(overview.locator("time").first()).toHaveAttribute("datetime", "2026-01-10T11:30:00.000Z");
     await overview.getByText("Prikaži više", { exact: true }).click();
     await expect(overview).toContainText(note.trim());
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const action = page.getByRole("button", { name: "Dodaj simptom", exact: true });
-    await expect(action).toBeInViewport();
-    const last = await overview.boundingBox();
-    const fab = await action.boundingBox();
-    expect(last!.y + last!.height).toBeLessThan(fab!.y);
+    if (width < 1024) {
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const navigation = page.getByRole("navigation", { name: "Glavna navigacija" });
+      await expect(action).toBeInViewport();
+      const last = await overview.boundingBox();
+      const island = await navigation.boundingBox();
+      expect(last!.y + last!.height).toBeLessThan(island!.y);
+    }
     await action.focus();
-    await expect(page.getByRole("tooltip")).toBeVisible();
+    await expect(action).toBeFocused();
     if (process.env.CAPTURE_UI && testInfo.project.name === "desktop-chromium" && [390, 1440].includes(width)) {
       await overview.getByText("Prikaži manje", { exact: true }).click();
       await page.evaluate(() => { (document.activeElement as HTMLElement)?.blur(); window.scrollTo(0, 0); });
@@ -133,7 +132,7 @@ test("mobile entry keeps the focused note and header actions visible above the k
   await expect(save).toBeInViewport({ ratio: 1 });
   await save.click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole("status")).toHaveText("Simptom je sačuvan.");
+  await expect(page.getByRole("status")).toContainText("Simptom je sačuvan.");
 });
 
 test.describe("landscape phone entry", () => {

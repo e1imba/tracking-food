@@ -43,6 +43,13 @@
       "when": 1796720741746,
       "tag": "0005_meal_suggestion_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796765213540,
+      "tag": "0006_expand_meal_types",
+      "breakpoints": true
     }
   ]
 }

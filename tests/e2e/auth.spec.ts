@@ -30,12 +30,12 @@ test("two accounts have independent sessions that survive refresh and logout", a
     await page.goto("/");
     await otherPage.goto("/");
     await expect(page).toHaveURL("/meals");
-    if (isMobile) await page.getByRole("button", { name: "Otvori meni" }).click();
+    if (isMobile) await page.getByRole("button", { name: "Profil" }).click();
     await expect(page.getByText("account-a@example.test").filter({ visible: true })).toBeVisible();
-    await expect(otherPage.getByText("account-b@example.test")).toBeVisible();
+    await expect(otherPage.getByText("account-b@example.test").filter({ visible: true })).toBeVisible();
 
     await page.reload();
-    if (isMobile) await page.getByRole("button", { name: "Otvori meni" }).click();
+    if (isMobile) await page.getByRole("button", { name: "Profil" }).click();
     await expect(page.getByRole("button", { name: "Odjavi se" }).filter({ visible: true })).toBeVisible();
     await page.goto("/login");
     await expect(page).toHaveURL("/meals");
@@ -50,7 +50,7 @@ test("two accounts have independent sessions that survive refresh and logout", a
     expect(cookie?.httpOnly).toBe(true);
     expect(cookie?.sameSite).toBe("Lax");
 
-    if (isMobile) await page.getByRole("button", { name: "Otvori meni" }).click();
+    if (isMobile) await page.getByRole("button", { name: "Profil" }).click();
     await page.getByRole("button", { name: "Odjavi se" }).filter({ visible: true }).click();
     await expect(page).toHaveURL("/login");
     expect((await context.cookies()).some(({ name }) => name === AUTH_TEST_COOKIE)).toBe(false);
@@ -59,12 +59,12 @@ test("two accounts have independent sessions that survive refresh and logout", a
     await page.reload();
     await expect(page.getByRole("button", { name: "Nastavi preko Google-a" })).toBeVisible();
     await otherPage.reload();
-    await expect(otherPage.getByText("account-b@example.test")).toBeVisible();
+    await expect(otherPage.getByText("account-b@example.test").filter({ visible: true })).toBeVisible();
 
     // Repeated access uses the same verified Google identity.
     await setSession(context, "account-a");
     await page.goto("/");
-    if (isMobile) await page.getByRole("button", { name: "Otvori meni" }).click();
+    if (isMobile) await page.getByRole("button", { name: "Profil" }).click();
     await expect(page.getByText("account-a@example.test").filter({ visible: true })).toBeVisible();
   } finally {
     await otherContext.close();

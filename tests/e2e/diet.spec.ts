@@ -8,9 +8,7 @@ async function signIn(context: BrowserContext, subject: string) {
   await context.addCookies([{ name: AUTH_TEST_COOKIE, value, url: AUTH_TEST_ORIGIN }]);
 }
 
-async function openMenu(page: Page) {
-  const menu = page.getByRole("button", { name: "Otvori meni" });
-  if (await menu.isVisible()) await menu.click();
+function navigation(page: Page) {
   return page.getByRole("navigation", { name: "Glavna navigacija" });
 }
 
@@ -20,14 +18,9 @@ test("opens the private plan from the menu and preserves multiline text across s
   const subject = `synthetic-diet-${randomUUID()}`;
   await signIn(context, subject);
   await page.goto("/meals");
-  await (await openMenu(page)).getByRole("link", { name: "Dijeta" }).click();
+  await navigation(page).getByRole("link", { name: "Dijeta" }).click();
   await expect(page).toHaveURL("/diet");
-  await expect((await openMenu(page)).getByRole("link", { name: "Dijeta" })).toHaveAttribute("aria-current", "page");
-  if (isMobile) {
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("button", { name: "Otvori meni" })).toBeFocused();
-  }
-
+  await expect(navigation(page).getByRole("link", { name: "Dijeta" })).toHaveAttribute("aria-current", "page");
   const description = page.getByRole("textbox", { name: "Smernice ishrane" });
   const save = page.getByRole("button", { name: "Sačuvaj izmene" });
   await expect(description).toHaveValue("");
@@ -54,7 +47,7 @@ test("opens the private plan from the menu and preserves multiline text across s
   }
 
   if (isMobile) await page.setViewportSize({ width: 844, height: 390 });
-  await openMenu(page);
+  if (isMobile) await page.getByRole("button", { name: "Profil" }).click();
   await page.getByRole("button", { name: "Odjavi se" }).click();
   await expect(page).toHaveURL("/login");
   await signIn(context, subject);
@@ -68,7 +61,7 @@ test("opens the private plan from the menu and preserves multiline text across s
   await expect(description).toHaveValue("");
 });
 
-test("keeps the draft through a failed save and prevents a second pending submit", async ({ page, context, isMobile }) => {
+test("keeps the draft through a failed save and prevents a second pending submit", async ({ page, context }) => {
   await signIn(context, `synthetic-diet-error-${randomUUID()}`);
   await page.goto("/diet");
   const description = page.getByRole("textbox", { name: "Smernice ishrane" });
@@ -98,14 +91,14 @@ test("keeps the draft through a failed save and prevents a second pending submit
   await expect(description).toHaveValue(draft);
   await page.unroute("**/diet");
 
-  const nav = await openMenu(page);
+  const nav = navigation(page);
   page.once("dialog", dialog => {
     expect(dialog.message()).toBe("Odbaciti nesnimljene izmene?");
     return dialog.dismiss();
   });
   await nav.getByRole("link", { name: "Obroci" }).click();
   await expect(page).toHaveURL("/diet");
-  if (isMobile) await page.keyboard.press("Escape");
+
   await expect(description).toHaveValue(draft);
 
   await save.click();

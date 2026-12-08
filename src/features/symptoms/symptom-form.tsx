@@ -31,14 +31,15 @@ export function SymptomForm({ entry }: { entry: SymptomRecord | null }) {
     onSavingChange(true);
     try {
       const severity = values.severity === "" ? null : Number(values.severity);
+      const instant = entry && values.localTime === initialTime ? entry.startedAt : localTimeToInstant(values.localTime);
       const result = entry ? await editSymptom({
         id: entry.id,
         name: dirtyFields.name && values.name !== entry.name ? values.name : undefined,
         note: dirtyFields.note && values.note.trim() !== (entry.note ?? "") ? values.note : undefined,
         severity: severity !== entry.severity ? severity : undefined,
-        startedAt: values.localTime !== initialTime ? localTimeToInstant(values.localTime) : undefined,
-      }) : await createSymptom({ name: values.name, note: values.note, startedAt: localTimeToInstant(values.localTime), severity });
-      if (result.ok) onSuccess(result.message);
+        startedAt: values.localTime !== initialTime ? instant : undefined,
+      }) : await createSymptom({ name: values.name, note: values.note, startedAt: instant, severity });
+      if (result.ok) onSuccess(result.message, instant, { kind: "symptom", name: values.name, endedAt: entry?.endedAt ?? null });
       else setMessage(result.message);
     } catch { setMessage("Simptom nije sačuvan. Proverite lokalni datum i vreme i pokušajte ponovo."); }
     finally { onSavingChange(false); }

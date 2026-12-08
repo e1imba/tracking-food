@@ -72,7 +72,9 @@ dnevnik/katalog; odjaviti se i otvoriti `/meals` direktno. Nepostojeće vreme pr
 prelazu se odbija; ponovljeni sat koristi prvi trenutak. Pravu Google OAuth proveru
 uraditi prema README-u, bez unošenja stvarnih zdravstvenih podataka.
 
-## Ručna provera redizajna (issue #13)
+## Ručna provera istorijskog redizajna (issue #13)
+
+Aktuelna pravila i snimci su u [styling skill-u](../.agents/skills/styling/SKILL.md) i [vizuelnom dokazu za #33](screenshots/issue-33/README.md). Koraci ispod opisuju prethodnu verziju.
 
 Sa sintetičkim nalogom otvoriti `/` i proveriti preusmerenje na `/meals`.
 Na 360/390/768/1440 px proveriti prazan pregled, više datuma, dugačke reči i

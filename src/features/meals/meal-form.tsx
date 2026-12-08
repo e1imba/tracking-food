@@ -183,17 +183,18 @@ export function MealForm({ entry, catalog: initialCatalog, suggestions, aiMode =
     onSavingChange(true);
     try {
       const foodSelection = { foodIds: selected, newFoods };
+      const instant = entry && values.localTime === initialTime ? entry.occurredAt : localTimeToInstant(values.localTime);
       const result = entry ? await editMeal({
         id: entry.id,
         name: dirtyFields.name && values.name !== entry.name ? values.name : undefined,
         mealType: values.mealType && values.mealType !== entry.mealType ? values.mealType : undefined,
         note: dirtyFields.note && values.note.trim() !== (entry.note ?? "") ? values.note : undefined,
         // An untouched wall-clock minute must not rewrite the stored instant.
-        occurredAt: values.localTime !== initialTime ? localTimeToInstant(values.localTime) : undefined,
+        occurredAt: values.localTime !== initialTime ? instant : undefined,
         foodSelection: foodsChanged ? foodSelection : undefined,
       }) : await createMeal({ name: values.name, mealType: values.mealType, note: values.note,
-        occurredAt: localTimeToInstant(values.localTime), ...foodSelection });
-      if (result.ok) onSuccess(result.message);
+        occurredAt: instant, ...foodSelection });
+      if (result.ok) onSuccess(result.message, instant, { kind: "meal", mealType: values.mealType || null });
       else setMessage(result.message);
     } catch { setMessage("Obrok nije sačuvan. Proverite lokalni datum i vreme i pokušajte ponovo."); }
     finally { onSavingChange(false); }
@@ -213,10 +214,6 @@ export function MealForm({ entry, catalog: initialCatalog, suggestions, aiMode =
           "aria-invalid": !!errors.name, "aria-describedby": errors.name ? "name-error" : undefined }}
         emptyMessage="Nema ranijih obroka. Možete sačuvati novi naziv." />
       {errors.name && <span id="name-error" role="alert">Unesite naziv (do 200 znakova).</span>}</>}
-      <label className="field">Datum i vreme<input {...register("localTime", { onChange: event => {
-        if (!entry && !manualType) setValue("mealType", suggestedMealType(event.target.value));
-      } })} type="datetime-local" required aria-invalid={!!errors.localTime} aria-describedby="time-help" className="control" />{errors.localTime && <span role="alert">Unesite datum i vreme.</span>}</label>
-      <p id="time-help" className="field-help">Lokalno vreme vašeg uređaja. Možete uneti raniji obrok.</p>
       <label className="field" htmlFor="meal-type">Tip obroka</label><select id="meal-type" {...register("mealType", { onChange: () => { if (!entry) setManualType(true); } })}
         className="control" aria-invalid={!!errors.mealType} required={!legacyType}>
         {legacyType && <option value="">Bez tipa</option>}
@@ -226,6 +223,11 @@ export function MealForm({ entry, catalog: initialCatalog, suggestions, aiMode =
         Zadrži predloženi tip
       </button>}
       {errors.mealType && <span role="alert">Izaberite tip obroka.</span>}
+      {!planning && foodFields}
+      <label className="field">Datum i vreme<input {...register("localTime", { onChange: event => {
+        if (!entry && !manualType) setValue("mealType", suggestedMealType(event.target.value));
+      } })} type="datetime-local" required aria-invalid={!!errors.localTime} aria-describedby="time-help" className="control" />{errors.localTime && <span role="alert">Unesite datum i vreme.</span>}</label>
+      <p id="time-help" className="field-help">Lokalno vreme vašeg uređaja. Možete uneti raniji obrok.</p>
       {planning ? <section className="ai-meal-fields" aria-label="Smernice za predlog">
         {dietEnabled && plan === undefined && <button type="button" className="secondary" disabled={dietLoading || generating} onClick={showDiet}>
           {dietLoading ? "Učitavanje plana…" : "Prikaži plan ishrane"}
@@ -246,7 +248,6 @@ export function MealForm({ entry, catalog: initialCatalog, suggestions, aiMode =
         </button>
         <p role="status" className="ai-meal-message">{aiMessage}</p>
       </section> : <>
-        {foodFields}
         <label className="field">Napomena (opciono)<textarea {...register("note")} maxLength={5000} rows={3} className="control" aria-invalid={!!errors.note} />{errors.note && <span role="alert">Napomena može imati do 5000 znakova.</span>}</label>
       </>}
     </fieldset></div>

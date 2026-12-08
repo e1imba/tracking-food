@@ -4,6 +4,8 @@ export const MEAL_TYPES = {
   dinner: "Večera",
   snack: "Užina",
   other: "Ostalo",
+  drink: "Piće",
+  sweet: "Slatko",
 } as const;
 export type MealType = keyof typeof MEAL_TYPES;
 export type MealRecord = {

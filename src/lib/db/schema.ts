@@ -71,7 +71,7 @@ export const meals = pgTable("meals", {
   occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
   ...timestamps,
 }, (t) => [index().on(t.userId, t.occurredAt.desc()), unique().on(t.id, t.userId),
-  check("meals_meal_type_check", sql`${t.mealType} IN ('breakfast', 'lunch', 'dinner', 'snack', 'other')`),
+  check("meals_meal_type_check", sql`${t.mealType} IN ('breakfast', 'lunch', 'dinner', 'snack', 'other', 'drink', 'sweet')`),
 ]);
 
 export const mealFoods = pgTable("meal_foods", {

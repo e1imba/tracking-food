@@ -235,3 +235,8 @@ it("atomically limits simultaneous requests, isolates owners and resets on the n
   expect(await requestMealSuggestion(input([other.catalog[0].id]))).toMatchObject({ ok: true });
   expect((await db.select().from(mealSuggestionUsage).where(eq(mealSuggestionUsage.userId, other.id)))[0].requestCount).toBe(1);
 });
+
+it.each([["drink", "Piće"], ["sweet", "Slatko"]])("sends %s as the selected pilot meal type", async (mealType, label) => {
+  expect(await requestMealSuggestion({ ...input(), mealType })).toMatchObject({ ok: true });
+  expect(sentBody().input).toHaveProperty("tipObroka", label);
+});

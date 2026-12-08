@@ -30,8 +30,9 @@ test("empty catalog, multi-food entry, plain-text note, local time and refresh",
   const note = "Sintetička napomena\n<script>window.syntheticXss = true</script>";
   await page.getByLabel("Napomena (opciono)").fill(note);
   await page.getByRole("button", { name: "Sačuvaj obrok" }).click();
-  await expect(page.getByRole("status")).toHaveText("Obrok je sačuvan.");
+  await expect(page.getByRole("status")).toContainText("Obrok je sačuvan.");
   await page.reload();
+  await page.getByRole("button", { name: "Svi datumi" }).click();
   const article = page.locator(".mobile-history article:visible, .desktop-history tbody tr:visible").filter({ hasText: "Sintetički ručak" });
   await expect(article).toContainText(note);
   await expect(article).toContainText("Pirinač");
@@ -48,8 +49,9 @@ test("empty catalog, multi-food entry, plain-text note, local time and refresh",
   await page.getByLabel("Pretraži ili dodaj namirnicu").focus();
   await page.getByRole("option", { name: "Pirinač", exact: true }).click();
   await page.getByRole("button", { name: "Sačuvaj obrok" }).click();
-  await expect(page.getByRole("status")).toHaveText("Obrok je sačuvan.");
+  await expect(page.getByRole("status")).toContainText("Obrok je sačuvan.");
   await page.reload();
+  await page.getByRole("button", { name: "Svi datumi" }).click();
   await expect(page.locator(".mobile-history article:visible, .desktop-history tbody tr:visible").first()).toContainText("Noviji obrok");
   await expect(page.locator(".mobile-history article:visible, .desktop-history tbody tr:visible").first()).toContainText("Pirinač");
   await expect(page.locator(".mobile-history article:visible, .desktop-history tbody tr:visible").first()).not.toContainText("Paradajz");
